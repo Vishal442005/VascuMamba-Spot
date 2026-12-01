@@ -16,20 +16,28 @@
 
 \section{Formal Proofs}
 
-\begin{proposition}[Exponential Blink Suppression Under Null Autonomic Arousal]
-Let $A = -\mu I - \exp(A_{\log}) \preceq -\mu I$ ($\mu > 0$) be the diagonal continuous-time state matrix, and suppose a non-emotional facial motion artifact (e.g., spontaneous eyeblink of duration $T_b$) induces bounded kinematic input $\|x_t^{\mathrm{kin}}\|_2 \le M_k$ while the effective autonomic gate satisfies $g_t^{\mathrm{eff}} \le \epsilon$ ($0 < \epsilon \ll 1$). Under multiplicative gating
+\begin{proposition}[Exponential Blink Suppression Under Bounded Duration and Gate Floor $g_{\min}$]
+Let $A = -\mu I - \exp(A_{\log}) \preceq -\mu I$ ($\mu > 0$) be the diagonal continuous-time state matrix, and suppose a non-emotional facial motion artifact (e.g., spontaneous eyeblink of bounded duration $T_b \le 0.4\text{ s}$) induces bounded kinematic input $\|x_t^{\mathrm{kin}}\|_2 \le M_k$ while the effective autonomic gate is bounded by $g_{\min} \le g_t^{\mathrm{eff}} \le \epsilon$ ($0 < g_{\min} \le \epsilon \ll 1$, with $g_{\min} = \sigma(-\|W_g\|_2 M_p + b_g) > 0$ for RGB and $g_{\min}^{\mathrm{mono}} = 0.50$ for monochrome/NIR). Under multiplicative gating
 \[
-\Delta_t^{\mathrm{kin}} \le \frac{\Delta t_f}{0.02}\,\epsilon\,\Delta_{\max}, \qquad \|B_t^{\mathrm{kin}}\|_2 \le \epsilon\,\|W_B\|_2,
+\Delta_t^{\mathrm{kin}} = \frac{\Delta t_f}{0.02}\, g_t^{\mathrm{eff}} \tilde{\Delta}_t \le \Delta_{\max}' \epsilon, \qquad \|B_t^{\mathrm{kin}}\|_2 = \|\sigma(W_{bg} g_t^{\mathrm{eff}}) \odot W_B\|_2 \le \sigma_{\mathrm{bg}}(\epsilon)\,\|W_B\|_2,
 \]
-the Zero-Order Hold discretized transition satisfies $\bar{A}_t = \exp(\Delta_t^{\mathrm{kin}} A) \preceq I$ and $\|\bar{B}_t x_t^{\mathrm{kin}}\|_2 \le \Delta_t^{\mathrm{kin}} \|B_t^{\mathrm{kin}}\|_2 M_k = O(\epsilon^2)$. Summing the geometric recurrence over $T_b$ steps yields
+the Zero-Order Hold (ZOH) discretized transition satisfies $\bar{A}_t = \exp(\Delta_t^{\mathrm{kin}} A) \preceq \exp(-\mu \Delta_{\min}^{\mathrm{eff}}) I \preceq I$ (where $\Delta_{\min}^{\mathrm{eff}} = \frac{\Delta t_f}{0.02} g_{\min} \tilde{\Delta}_{\min} > 0$) and $\|\bar{B}_t x_t^{\mathrm{kin}}\|_2 \le \Delta_t^{\mathrm{kin}} \|B_t^{\mathrm{kin}}\|_2 M_k = O(\epsilon \sigma_{\mathrm{bg}}(\epsilon))$. Summing the geometric recurrence from $t_0$ to $t_0 + T_b$ yields
 \[
-\|h_{t_0+T_b}^{\mathrm{blink}}\|_2 \le \frac{\epsilon^2 \Delta_{\max}' \|W_B\|_2 M_k}{\mu}\big(1 - \exp(-\mu \epsilon \Delta_{\max}' T_b)\big) = O(\epsilon^2),
+\|h_{t_0+T_b}^{\mathrm{blink}}\|_2 \le \|h_{t_0}\|_2 e^{-\mu \Delta_{\min}^{\mathrm{eff}} T_b} + \frac{\epsilon\,\sigma_{\mathrm{bg}}(\epsilon)\,\Delta_{\max}' \|W_B\|_2 M_k}{\mu}\big(1 - e^{-\mu \epsilon \Delta_{\max}' T_b}\big),
 \]
-exponentially suppressing un-aroused blink activations relative to emotionally aroused micro-expressions where $g_t^{\mathrm{eff}} \approx 1$.
+which remains $O(g_{\min})$ at rest ($\epsilon \to g_{\min}$), preserving non-vanishing gradient flow ($\partial \Delta_t / \partial x_t \propto g_{\min} > 0$) while exponentially suppressing un-aroused blink activations relative to emotionally aroused micro-expressions ($g_t^{\mathrm{eff}} \approx 1$).
 \end{proposition}
 
 \begin{proposition}[First-Order Illumination and Melanin Invariance]
 Under the dichromatic reflection model $C_r(t) = I(t)(m_r \mathbf{u}_{\mathrm{mel}} + \mathbf{u}_{\mathrm{bvp}} p_r(t) + \mathbf{u}_{\mathrm{spec}} s_r(t))$, temporal normalization $\tilde{c}_r(t) = \mathrm{diag}(\bar{c}_r)^{-1}c_r(t) - \mathbf{1}$ eliminates static DC melanin scale factors $m_r$ and time-invariant illumination magnitude. Subsequent projection onto the Plane-Orthogonal-to-Skin (POS) basis $S_1 = \tilde{G} - \tilde{B}$, $S_2 = \tilde{G} + \tilde{B} - 2\tilde{R}$ cancels first-order broadband specular drift $\mathbf{u}_{\mathrm{spec}} \propto [1,1,1]^\top$.
+\end{proposition}
+
+\begin{proposition}[Continuous-Time Discretization Invariance Across Heterogeneous Frame Rates]
+Let a facial trajectory $x(t) \in \mathbb{R}^D$ on $t \in [0, \tau]$ be sampled at two heterogeneous frame rates $f_s, f_s' \in \{25, 30, 100, 200\}\text{ fps}$ with physical step $\Delta t_f = 1/f_s$ and $\Delta_t^{\mathrm{phys}} = \frac{\Delta t_f}{0.02} g_t^{\mathrm{eff}} \tilde{\Delta}_t$. Defining the effective continuous-time rate $\alpha(t) = \frac{1}{0.02} g^{\mathrm{eff}}(t) \tilde{\Delta}(t) \in [0, \alpha_{\max}]$, the accumulated ZOH state operator over $[0, \tau]$ is $\Phi_{f_s}(\tau) = \exp\!\big(A \sum_{k=1}^{\lfloor \tau f_s \rfloor} \alpha(t_k)\Delta t_f\big)$. By Lipschitz continuity of the matrix exponential on bounded negative-definite $A$ ($\|A\|_2 \le A_{\max}$),
+\[
+\big\|\Phi_{f_s}(\tau) - \Phi_{f_s'}(\tau)\big\|_2 \le \tau\, \|A\|_2 \cdot L_\alpha \Big(\frac{1}{f_s} + \frac{1}{f_s'}\Big),
+\]
+where $L_\alpha$ is the Lipschitz constant of $\alpha(t)$ over $[0,\tau]$. Consequently, for any smooth micro-expression envelope, the discrete ZOH hidden state converges to the continuous ODE solution $h(\tau) = \int_0^\tau \exp\!\big(A \int_s^\tau \alpha(u)du\big) \alpha(s) B(s) x(s)\,ds$ at rate $O(1/f_s)$, enabling zero-shot cross-FPS transfer across $25$--$200\text{ fps}$ sensors.
 \end{proposition}
 
 \section{Benchmark Color-Space \& Protocol Summary}

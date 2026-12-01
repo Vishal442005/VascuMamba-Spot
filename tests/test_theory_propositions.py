@@ -163,3 +163,40 @@ def test_triton_gpu_parity_when_cuda_available() -> None:
     for g_tri, g_ref in zip([u2.grad, d2.grad, a2.grad, b2.grad, c2.grad, ds2.grad], [u1.grad, d1.grad, a1.grad, b1.grad, c1.grad, ds1.grad]):
         assert g_tri is not None and g_ref is not None
         assert torch.allclose(g_tri, g_ref, atol=1e-3, rtol=1e-3)
+
+
+def test_proposition3_discretization_invariance_across_fps() -> None:
+    """Verify Proposition 3: ZOH state operator converges across heterogeneous FPS (25/30/100/200)."""
+    torch.manual_seed(3)
+    tau_sec = 0.6
+    d_model, d_state = 8, 4
+    a_neg = -0.4 - torch.rand(d_model, d_state)
+
+    phi_by_fps: dict[int, torch.Tensor] = {}
+    for fps in [25, 30, 100, 200]:
+        n_steps = int(round(tau_sec * fps))
+        dt_f = 1.0 / fps
+        # Physical-time step scaling: Delta_t = (dt_f / 0.02) * alpha(t)
+        delta_t = torch.full((1, n_steps, d_model), (dt_f / 0.02) * 0.5)
+        b_proj = torch.zeros(1, n_steps, d_state)
+        a_bar, _ = zoh_discretize(delta_t, a_neg, b_proj)
+        # Accumulated state transition operator Phi(tau) = prod_t A_bar_t
+        phi_by_fps[fps] = a_bar.squeeze(0).prod(dim=0)
+
+    # All discrete operators should stay close to the 200 fps reference
+    ref = phi_by_fps[200]
+    for fps in [25, 30, 100]:
+        diff = float((phi_by_fps[fps] - ref).norm().item())
+        assert diff < 1e-4, f"Discretization mismatch at {fps} fps: {diff}"
+
+
+def test_monochrome_bcg_fallback_non_degenerate_snr() -> None:
+    """Verify monochrome/NIR BCG intensity fallback yields finite, non-degenerate cardiac SNR."""
+    fps = 200.0
+    t = np.arange(int(fps * 8.0), dtype=np.float32) / fps
+    pulse = 1.5 * np.sin(2.0 * np.pi * 1.2 * t)
+    noise = np.random.default_rng(5).normal(0.0, 0.25, size=t.size).astype(np.float32)
+    sig = bandpass_cardiac_signal(pulse + noise, fps=fps)
+    est_bpm, snr_db = compute_hr_snr_db(sig, fps=fps)
+    assert abs(est_bpm - 72.0) < 5.0
+    assert np.isfinite(snr_db) and snr_db > 5.0

@@ -219,8 +219,68 @@ class SLViTLite(nn.Module):
         return {"clip_cls_logits": self.cls(h.mean(dim=1))}
 
 
+class SpotFormerLite(nn.Module):
+    """Frame-level multi-scale Conv1d + Transformer spotting baseline (SpotFormer family)."""
+
+    def __init__(self, d_kin_in: int = 144, d_model: int = 128, num_classes: int = 5) -> None:
+        super().__init__()
+        self.local_k3 = nn.Conv1d(d_kin_in, d_model // 2, kernel_size=3, padding=1)
+        self.local_k7 = nn.Conv1d(d_kin_in, d_model // 2, kernel_size=7, padding=3)
+        enc = nn.TransformerEncoderLayer(
+            d_model=d_model, nhead=4, dim_feedforward=d_model * 4, batch_first=True, norm_first=True
+        )
+        self.encoder = nn.TransformerEncoder(enc, num_layers=3)
+        self.apex_head = nn.Linear(d_model, 1)
+        self.boundary_head = nn.Linear(d_model, 2)
+        self.cls_head = nn.Linear(d_model, num_classes)
+
+    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+        xt = x_kin.transpose(1, 2)
+        h = F.gelu(torch.cat([self.local_k3(xt), self.local_k7(xt)], dim=1)).transpose(1, 2)
+        h = self.encoder(h)
+        apex_logits = self.apex_head(h).squeeze(-1)
+        return {
+            "apex_logits": apex_logits,
+            "apex_prob": torch.sigmoid(apex_logits),
+            "boundaries_sec": F.softplus(self.boundary_head(h)),
+            "cls_logits": self.cls_head(h),
+            "clip_cls_logits": self.cls_head(h.mean(dim=1)),
+            "gate_mean": torch.ones_like(apex_logits),
+        }
+
+
+class HTNetLite(nn.Module):
+    """Hierarchical Temporal Network baseline with local-global attention pooling (HTNet family)."""
+
+    def __init__(self, d_kin_in: int = 144, d_model: int = 128, num_classes: int = 5) -> None:
+        super().__init__()
+        self.stem = nn.Conv1d(d_kin_in, d_model, kernel_size=3, padding=1)
+        self.fine_block = nn.Conv1d(d_model, d_model, kernel_size=3, padding=1, groups=4)
+        self.coarse_block = nn.Conv1d(d_model, d_model, kernel_size=5, padding=4, dilation=2, groups=4)
+        self.attn_pool = nn.MultiheadAttention(d_model, num_heads=4, batch_first=True)
+        self.norm = nn.LayerNorm(d_model)
+        self.apex_head = nn.Linear(d_model, 1)
+        self.boundary_head = nn.Linear(d_model, 2)
+        self.cls_head = nn.Linear(d_model, num_classes)
+
+    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+        xt = F.gelu(self.stem(x_kin.transpose(1, 2)))
+        h_hier = F.gelu(self.fine_block(xt) + self.coarse_block(xt)).transpose(1, 2)
+        h_attn, _ = self.attn_pool(h_hier, h_hier, h_hier, need_weights=False)
+        h = self.norm(h_hier + h_attn)
+        apex_logits = self.apex_head(h).squeeze(-1)
+        return {
+            "apex_logits": apex_logits,
+            "apex_prob": torch.sigmoid(apex_logits),
+            "boundaries_sec": F.softplus(self.boundary_head(h)),
+            "cls_logits": self.cls_head(h),
+            "clip_cls_logits": self.cls_head(h.mean(dim=1)),
+            "gate_mean": torch.ones_like(apex_logits),
+        }
+
+
 def list_baselines() -> list[str]:
-    """Return all 14 registered baseline identifiers."""
+    """Return all 20 registered baseline identifiers."""
     return [
         "optical_strain_peak",
         "mdmo_linear",
@@ -240,6 +300,8 @@ def list_baselines() -> list[str]:
         "videomae_me_lite",
         "micromamba_kin",
         "ammsm_kin",
+        "spotformer_lite",
+        "htnet_lite",
     ]
 
 
@@ -312,4 +374,8 @@ def build_baseline(name: str, d_kin_in: int = 144, d_phys_in: int = 36, num_clas
         return SLViTLite(d_kin_in=d_kin_in, num_classes=num_classes)
     if name == "diffme_spot_lite":
         return DiffMESpotLite(d_kin_in=d_kin_in, num_classes=num_classes)
+    if name == "spotformer_lite":
+        return SpotFormerLite(d_kin_in=d_kin_in, num_classes=num_classes)
+    if name == "htnet_lite":
+        return HTNetLite(d_kin_in=d_kin_in, num_classes=num_classes)
     raise ValueError(f"Unknown baseline: {name}. Available: {list_baselines()}")
