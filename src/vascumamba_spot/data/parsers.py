@@ -207,7 +207,7 @@ def parse_samm(root_dir: str | Path, fps: float = 200.0) -> list[VideoRecord]:
 
 
 def parse_smic(root_dir: str | Path, sensor: str = "hs") -> list[VideoRecord]:
-    """Parse SMIC subset ('hs'=100fps RGB, 'vis'=25fps RGB, 'nir'=25fps NIR monochrome)."""
+    """Parse SMIC or SMIC-E subset ('hs'=100fps RGB, 'vis'=25fps RGB, 'nir'=25fps NIR)."""
     sensor_l = sensor.lower()
     if sensor_l not in {"hs", "vis", "nir"}:
         raise ValueError(f"Unsupported SMIC sensor: {sensor}")
@@ -215,8 +215,91 @@ def parse_smic(root_dir: str | Path, sensor: str = "hs") -> list[VideoRecord]:
     color_mode: ColorMode = "nir" if sensor_l == "nir" else "rgb"
 
     root = Path(root_dir)
+    # 1. Check for SMIC-E annotation spreadsheet first
+    ann_patterns = {
+        "hs": ["*HS*annotation*.xlsx", "HS_long/*annotation*.xlsx"],
+        "vis": ["*VIS*annotation*.xlsx", "VIS_long/*annotation*.xlsx"],
+        "nir": ["*NIR*annotation*.xlsx", "NIR_long/*annotation*.xlsx"],
+    }[sensor_l]
+    ann_files: list[Path] = []
+    for pat in ann_patterns:
+        ann_files.extend(sorted(root.rglob(pat)))
+
+    if ann_files:
+        df = pd.read_excel(ann_files[0])
+        records: list[VideoRecord] = []
+        for _, row in df.iterrows():
+            sub_val = _safe_int(row.get("Subject", 0))
+            sub = f"s{sub_val:02d}" if sub_val > 0 else str(row.get("Subject", "")).strip()
+            fname = str(row.get("Filename", "")).strip()
+            if not fname:
+                continue
+            emo = str(row.get("Emotion", "others")).strip().lower()
+            vpath = _find_video_or_frame_dir(
+                root,
+                [
+                    f"HS_long/SMIC-HS-E/{sub}/{fname}",
+                    f"SMIC-HS-E/{sub}/{fname}",
+                    f"VIS_long/SMIC_VIS_E/VIS/{sub}/{fname}",
+                    f"SMIC_VIS_E/VIS/{sub}/{fname}",
+                    f"NIR_long/SMIC-NIR-E/NIR/{sub}/{fname}",
+                    f"SMIC-NIR-E/NIR/{sub}/{fname}",
+                    f"{sub}/{fname}",
+                    fname,
+                ],
+            )
+            if vpath is None:
+                continue
+            n_frames = _count_frames(vpath)
+            if n_frames < 2:
+                continue
+            first_col = "FirstF NIR" if sensor_l == "nir" and "FirstF NIR" in df.columns else "FirstF"
+            first_f = _safe_int(row.get(first_col, 0))
+
+            col_pairs = (
+                [("OnsetF NIR", "OffsetF NIR"), ("2OnsetF NIR", "2Offset NIR")]
+                if sensor_l == "nir" and "OnsetF NIR" in df.columns
+                else [("OnsetF", "OffsetF"), ("Onset2F", "Offset2F"), ("Onset3F", "Offset3F")]
+            )
+            anns: list[ExpressionAnnotation] = []
+            for on_c, off_c in col_pairs:
+                if on_c not in df.columns or off_c not in df.columns:
+                    continue
+                on_v, off_v = row.get(on_c), row.get(off_c)
+                if pd.isna(on_v) or pd.isna(off_v):
+                    continue
+                local_on = max(0, min(n_frames - 1, int(round(float(on_v))) - first_f))
+                local_off = max(local_on, min(n_frames - 1, int(round(float(off_v))) - first_f))
+                anns.append(
+                    ExpressionAnnotation(
+                        onset=local_on,
+                        apex=(local_on + local_off) // 2,
+                        offset=local_off,
+                        expr_type="ME",
+                        emotion_raw=emo,
+                        emotion_3cls=map_emotion_3cls(emo),
+                    )
+                )
+            if not anns:
+                continue
+            records.append(
+                VideoRecord(
+                    video_id=f"smic_{sensor_l}_{sub}_{fname}",
+                    dataset=f"smic_{sensor_l}",
+                    subject_id=sub,
+                    color_mode=color_mode,
+                    fps=fps,
+                    num_frames=n_frames,
+                    video_path=str(vpath),
+                    annotations=tuple(anns),
+                )
+            )
+        if records:
+            return records
+
+    # 2. Fallback: clipped SMIC folder structure (*/micro/{emotion}/*)
     sub_root = root / sensor_l.upper() if (root / sensor_l.upper()).exists() else root
-    records: list[VideoRecord] = []
+    records = []
 
     for emo_dir_name in ("negative", "positive", "surprise"):
         for clip_dir in sorted(sub_root.rglob(f"*/micro/{emo_dir_name}/*")):
