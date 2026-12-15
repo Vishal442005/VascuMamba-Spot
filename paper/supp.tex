@@ -51,14 +51,15 @@ Dataset & Color & FPS & Task & BIOPAC \\
 CAS(ME)$^3$ & RGB-D & 30 & Spot+Rec & Yes \\
 CAS(ME)$^2$ & RGB & 30 & Spot+Rec & No \\
 CASME II & RGB & 200 & Clipped & No \\
-SMIC-HS/VIS & RGB & 100/25 & Clipped & No \\
+SMIC-E-HS/VIS & RGB & 100/25 & Spot+Rec & No \\
+SMIC-E-long & RGB & 100 & Spotting & No \\
 SAMM / SAMM-LV & Mono & 200 & Spot+Rec & No \\
-SMIC-NIR & NIR & 25 & Clipped & No \\
+SMIC-E-NIR & NIR & 25 & Spot+Rec & No \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Datasheet \& Ethics Statement}
-All experiments adhere strictly to official dataset End-User License Agreements (EULAs). Raw facial recordings are never redistributed; only open-source signal-processing, model, evaluation, and reproduction scripts are released. VascuMamba-Spot is strictly intended for consented affective computing and clinical research, never coercive surveillance.
+All experiments adhere strictly to official dataset End-User License Agreements (EULAs) and EU GDPR storage/usage requirements. Raw facial recordings are never redistributed; only open-source signal-processing, model, evaluation, and reproduction scripts are released. Per the SMIC License Agreement (v.25.02.2022), no non-consented subject images are displayed in publications (all qualitative figures use synthetic/signal plots; if real SMIC frames were ever required, only consented subject IDs 01, 03, 04, 06, and 20 are permitted without personal identifiers). VascuMamba-Spot is strictly intended for consented affective computing and clinical research, never coercive surveillance.
 
 \end{document}

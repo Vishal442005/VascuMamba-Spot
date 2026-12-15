@@ -121,7 +121,7 @@ With physical-time step scaling $\Delta_t^{\mathrm{phys}} = (\Delta t_f / 0.02)\
 We train end-to-end with Gaussian Focal Apex loss, 1D Temporal Distance-IoU loss, Cross-Modal InfoNCE alignment, and Effective-Number Class-Balanced Focal loss, augmented by optional 4M-frame masked neuro-vascular SSL pretraining and privileged BIOPAC gate distillation on CAS(ME)$^3$~\cite{li2022casme3}.
 
 \section{Experiments \& Complexity Verification}
-All models are evaluated under strictly subject-disjoint LOSO cross-validation across CAS(ME)$^3$~\cite{li2022casme3}, CAS(ME)$^2$~\cite{qu2017casme2sq}, SAMM-LV, CASME~II~\cite{yan2014casme2}, SAMM~\cite{davison2018samm}, and SMIC~\cite{li2013smic} against 20 registered baselines (including SpotFormer, LSSNet, HTNet, DiffME, SLViT, and MicroMamba), reporting MEGC $\mathrm{IoU}\ge 0.5$ spotting ($\mathrm{F1}_{\mathrm{ME}}, \mathrm{F1}_{\mathrm{MaE}}$), recognition ($\mathrm{UF1}, \mathrm{UAR}$), $\mathrm{STR\text{-}F1}$, and ECE, with paired Wilcoxon signed-rank tests and Holm-Bonferroni correction (Table~\ref{tab:protocol}). Qualitative verification strips (Fig.~\ref{fig:failure}) illustrate true-positive suppression, un-aroused eyeblink rejection, and monochrome fallback failure modes.
+All models are evaluated under strictly subject-disjoint LOSO cross-validation across CAS(ME)$^3$~\cite{li2022casme3}, CAS(ME)$^2$~\cite{qu2017casme2sq}, SAMM-LV, CASME~II~\cite{yan2014casme2}, SAMM~\cite{davison2018samm}, and SMIC / SMIC-E / SMIC-E-long~\cite{li2013smic,li2018smice,tran2021smicelong} against 20 registered baselines (including SpotFormer, LSSNet, HTNet, DiffME, SLViT, and MicroMamba), reporting MEGC $\mathrm{IoU}\ge 0.5$ spotting ($\mathrm{F1}_{\mathrm{ME}}, \mathrm{F1}_{\mathrm{MaE}}$), recognition ($\mathrm{UF1}, \mathrm{UAR}$), $\mathrm{STR\text{-}F1}$, and ECE, with paired Wilcoxon signed-rank tests and Holm-Bonferroni correction (Table~\ref{tab:protocol}). Qualitative verification strips (Fig.~\ref{fig:failure}) illustrate true-positive suppression, un-aroused eyeblink rejection, and monochrome fallback failure modes.
 
 \begin{figure}[t]
 \centering
@@ -146,10 +146,10 @@ All models are evaluated under strictly subject-disjoint LOSO cross-validation a
 \toprule
 Track & Benchmark & Mode & Primary Metric \\
 \midrule
-A (Spotting) & CAS(ME)$^3$, CAS(ME)$^2$ & RGB POS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{F1}_{\mathrm{MaE}}$ \\
+A (Spotting) & CAS(ME)$^3$, CAS(ME)$^2$, SMIC-E-long & RGB POS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{F1}_{\mathrm{MaE}}$ \\
 A (Spotting) & SAMM-LV & Mono Fallback & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{F1}_{\mathrm{all}}$ \\
-B (Clipped) & CASME II, SMIC-HS/VIS & RGB POS & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
-B (Clipped) & SAMM, SMIC-NIR & Mono / NIR & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
+B (Clipped) & CASME II, SMIC-E-HS/VIS & RGB POS & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
+B (Clipped) & SAMM, SMIC-E-NIR & Mono / NIR & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
 C (STR) & CAS(ME)$^3$, CAS(ME)$^2$ & RGB POS & $\mathrm{STR\text{-}F1}$, ECE \\
 D (Transfer) & CAS(ME)$^3 \!\to$ CAS(ME)$^2$ & Cross-FPS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{UF1}$ \\
 \bottomrule

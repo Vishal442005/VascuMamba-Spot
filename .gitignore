@@ -17,8 +17,11 @@ env/
 # Datasets & Cached Features (NEVER commit licensed datasets)
 /data/
 /datasets/
+/ME_Datasets/
 /cache/
 /features_cache/
+*.7z
+*.zip
 *.h5
 *.hdf5
 *.zarr/
