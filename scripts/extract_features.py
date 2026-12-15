@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import cv2
+import h5py
 import numpy as np
 
 from vascumamba_spot.data.cache_dataset import write_feature_cache
@@ -61,14 +62,22 @@ def main() -> None:
     parser.add_argument("--diagnostics-json", type=Path, default=None)
     parser.add_argument("--target-size", type=int, default=256)
     parser.add_argument("--flow-backend", default="farneback", choices=["farneback", "tvl1"])
+    parser.add_argument("--skip-existing", action="store_true", help="Skip videos already present in out-cache.")
     args = parser.parse_args()
 
     records = load_manifest(args.manifest)
+    existing_ids: set[str] = set()
+    if args.skip_existing and args.out_cache.exists():
+        with h5py.File(args.out_cache, "r") as h5f:
+            existing_ids = set(h5f.keys())
+
     stabilizer = FaceLandmarkStabilizer(target_size=args.target_size)
     flow_fn = get_flow_estimator(args.flow_backend)
     diags: dict[str, dict[str, float]] = {}
 
     for rec in records:
+        if rec.video_id in existing_ids:
+            continue
         frames = load_video_frames(Path(rec.video_path), is_mono=(rec.color_mode != "rgb"))
         aligned, kin_masks, vasc_masks = stabilizer.stabilize_frames(frames)
         x_kin = extract_au_optical_strain(aligned, fps=rec.fps, kin_masks=kin_masks, flow_fn=flow_fn)
