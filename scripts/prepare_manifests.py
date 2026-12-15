@@ -13,6 +13,7 @@ from vascumamba_spot.data.parsers import (
     parse_mmew,
     parse_samm,
     parse_smic,
+    parse_smic_e_long,
     parse_untrimmed_spreadsheet,
 )
 
@@ -32,6 +33,7 @@ def main() -> None:
             "smic_hs",
             "smic_vis",
             "smic_nir",
+            "smic_e_long",
             "mmew",
             "megc",
         ],
@@ -53,6 +55,8 @@ def main() -> None:
         records = parse_samm(args.data_root)
     elif args.dataset == "samm_lv":
         records = parse_untrimmed_spreadsheet(args.data_root, "samm_lv", "*.xlsx", fps=200.0, color_mode="mono")
+    elif args.dataset == "smic_e_long":
+        records = parse_smic_e_long(args.data_root)
     elif args.dataset.startswith("smic_"):
         records = parse_smic(args.data_root, sensor=args.dataset.split("_")[1])
     elif args.dataset == "mmew":

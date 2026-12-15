@@ -249,6 +249,78 @@ def parse_smic(root_dir: str | Path, sensor: str = "hs") -> list[VideoRecord]:
     return records
 
 
+def parse_smic_e_long(root_dir: str | Path, fps: float = 100.0) -> list[VideoRecord]:
+    """Parse SMIC-E-long (100 fps RGB untrimmed spotting benchmark) with SMIC_HS_E_spotting.xlsx."""
+    root = Path(root_dir)
+    xlsx_files = list(root.rglob("SMIC_HS_E_spotting.xlsx"))
+    if not xlsx_files:
+        raise FileNotFoundError(f"Could not find SMIC_HS_E_spotting.xlsx under {root}")
+    df = pd.read_excel(xlsx_files[0])
+
+    type_map = {"po": "positive", "ne": "negative", "sur": "surprise"}
+    records: list[VideoRecord] = []
+
+    for _, row in df.iterrows():
+        vname = str(row.get("video_name", "")).strip()
+        if not vname:
+            continue
+        sub_num = _safe_int(row.get("subject", 0))
+        sub = f"s{sub_num:02d}" if sub_num > 0 else vname.split("_")[0]
+
+        vpath = _find_video_or_frame_dir(root, [f"SMIC_crop/{sub}/{vname}", f"{sub}/{vname}", vname])
+        if vpath is None:
+            continue
+
+        n_frames = _count_frames(vpath)
+        if n_frames < 2:
+            continue
+        start_frame = _safe_int(row.get("StartFrame", 0))
+
+        anns: list[ExpressionAnnotation] = []
+        for idx in range(6):
+            suffix = "" if idx == 0 else f".{idx}"
+            onset_val = row.get(f"onset{suffix}")
+            offset_val = row.get(f"offset{suffix}")
+            me_type_val = row.get(f"ME Type{suffix}")
+            if pd.isna(onset_val) or pd.isna(offset_val):
+                continue
+            local_on = max(0, min(n_frames - 1, int(round(float(onset_val))) - start_frame))
+            local_off = max(local_on, min(n_frames - 1, int(round(float(offset_val))) - start_frame))
+            local_ap = (local_on + local_off) // 2
+
+            raw_str = str(me_type_val).lower() if not pd.isna(me_type_val) else "others"
+            emo = "others"
+            for tok, mapped in type_map.items():
+                if f"_{tok}_" in raw_str or raw_str.endswith(f"_{tok}") or raw_str == tok:
+                    emo = mapped
+                    break
+
+            anns.append(
+                ExpressionAnnotation(
+                    onset=local_on,
+                    apex=local_ap,
+                    offset=local_off,
+                    expr_type="ME",
+                    emotion_raw=emo,
+                    emotion_3cls=emo if emo in {"positive", "negative", "surprise"} else "others",
+                )
+            )
+
+        records.append(
+            VideoRecord(
+                video_id=f"smic_e_long_{vname}",
+                dataset="smic_e_long",
+                subject_id=sub,
+                color_mode="rgb",
+                fps=fps,
+                num_frames=n_frames,
+                video_path=str(vpath),
+                annotations=tuple(anns),
+            )
+        )
+    return records
+
+
 def parse_mmew(root_dir: str | Path, fps: float = 90.0) -> list[VideoRecord]:
     """Parse MMEW (90 fps RGB) clipped micro-expression benchmark."""
     root = Path(root_dir)
