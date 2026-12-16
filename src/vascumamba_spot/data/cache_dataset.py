@@ -66,7 +66,7 @@ def build_frame_targets(
 
     for onset, apex, offset, emo_id in intervals:
         on = max(0, min(num_frames - 1, onset))
-        off = max(on + 1, min(num_frames - 1, offset))
+        off = min(num_frames - 1, max(on, offset))
         ap = max(on, min(off, apex))
 
         gauss = np.exp(-0.5 * ((t_idx - ap) / sigma_frames) ** 2)
