@@ -36,7 +36,9 @@ def main() -> None:
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--emotion-scheme", default="5cls", choices=["3cls", "5cls"])
     parser.add_argument("--epochs", type=int, default=60)
+    parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--ablations", nargs="+", default=None, help="Optional subset of ablation keys.")
     parser.add_argument("--ssl-ckpt", type=Path, default=None, help="Optional SSL checkpoint for ABL-9.")
     parser.add_argument("--out-json", required=True, type=Path)
     args = parser.parse_args()
@@ -47,11 +49,19 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     specs = dict(ABLATION_SPECS)
+    if args.ablations:
+        specs = {k: specs[k] for k in args.ablations if k in specs}
     if args.ssl_ckpt is not None:
         specs["ABL9_SSL_Pretrained"] = {"model": {}, "loss": {}, "ssl_ckpt": args.ssl_ckpt}
 
     results: dict[str, dict] = {}
+    if args.out_json.exists():
+        results = json.loads(args.out_json.read_text(encoding="utf-8"))
+
     for abl_name, spec in specs.items():
+        if abl_name in results:
+            print(f"[{abl_name}] (cached) F1_ME={results[abl_name]['mean']['f1_me']:.4f} UF1={results[abl_name]['mean']['uf1']:.4f}")
+            continue
         cfg = VascuMambaConfig(num_classes=num_classes, **spec["model"])
         loss_kw = spec["loss"]
         ckpt_path = spec.get("ssl_ckpt")
@@ -69,6 +79,7 @@ def main() -> None:
                 model_factory=make_model,
                 emotion_scheme=args.emotion_scheme,
                 epochs=args.epochs,
+                batch_size=args.batch_size,
                 seed=args.seed,
                 device=device,
                 **loss_kw,
@@ -80,7 +91,9 @@ def main() -> None:
             "mean": {k: float(np.mean([fs[k] for fs in fold_scores])) for k in keys},
             "folds": fold_scores,
         }
-        print(f"[{abl_name}] F1_ME={results[abl_name]['mean']['f1_me']:.4f} UF1={results[abl_name]['mean']['uf1']:.4f}")
+        print(f"[{abl_name}] F1_ME={results[abl_name]['mean']['f1_me']:.4f} UF1={results[abl_name]['mean']['uf1']:.4f}", flush=True)
+        args.out_json.parent.mkdir(parents=True, exist_ok=True)
+        args.out_json.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(results, indent=2), encoding="utf-8")

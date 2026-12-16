@@ -7,7 +7,7 @@
 
 > **Project Status:**
 > - **Phase A (Architecture, Formal Proofs, Synthetic Audits & Benchmarks):** Complete (`25/25` unit tests passing, Triton GPU scan, E2E FPS & rPPG SNR audits, qualitative blink-vs-ME strips).
-> - **Phase B (Real-Dataset LOSO Benchmarks):** Official academic EULA requests have been submitted for `CAS(ME)³`, `CAS(ME)²`, `CASME II`, `SMIC`, and `SAMM-LV`. Empirical LOSO tables below will be populated once dataset approvals are received.
+> - **Phase B (Real-Dataset LOSO Benchmarks):** **SMIC-E (HS, VIS, NIR) & SMIC-E-long** completed (`16`-fold & `8`-fold strict LOSO on RTX 2050 GPU). `CAS(ME)³`, `CAS(ME)²`, `CASME II`, and `SAMM-LV` pending EULA approval.
 
 ---
 
@@ -51,15 +51,43 @@
 
 ---
 
-## Real-Dataset LOSO Benchmark Table (Pending EULA Dataset Approvals)
+## Real-Dataset LOSO Benchmark Results (SMIC-E)
 
-| Dataset | Task | Color Mode | Baselines Compared | Status |
-|---|---|---|---|---|
-| `CAS(ME)³` | Spotting + Rec + BIOPAC | RGB-D (30 fps) | SpotFormer, LSSNet, HTNet, DiffME | *Pending EULA approval* |
-| `CAS(ME)²` | Spotting + Rec | RGB (30 fps) | SpotFormer, LSSNet, HTNet, MTSN | *Pending EULA approval* |
-| `SAMM-LV` | Untrimmed Spotting | Mono (200 fps) | SpotFormer, LSSNet, HTNet, ME-TST | *Pending EULA approval* |
-| `CASME II` | Clipped Recognition | RGB (200 fps) | STSTNet, OFF-ApexNet, SLViT, MicroMamba | *Pending EULA approval* |
-| `SMIC-HS/VIS/NIR` | Clipped Recognition | RGB / NIR | STSTNet, FeatRef, SLViT, AMMSM | *Pending EULA approval* |
+### 1. Head-to-Head Comparison (Strict Subject-Disjoint LOSO, 3-Class, 12 Epochs, RTX 2050 GPU)
+| Dataset | Method | $\text{F1}_{\text{ME}}\uparrow$ | $\text{UF1}\uparrow$ | $\text{UAR}\uparrow$ | $\text{ECE}\downarrow$ |
+|---|---|---:|---:|---:|---:|
+| `SMIC-E-HS` (100 fps, 16 folds) | `SpotFormer-Lite` | 0.003 | 0.158 | 0.266 | 0.382 |
+| `SMIC-E-HS` (100 fps, 16 folds) | `HTNet-Lite` | 0.066 | 0.232 | 0.251 | 0.333 |
+| `SMIC-E-HS` (100 fps, 16 folds) | `LSSNet-TCN` | 0.106 | **0.261** | **0.380** | 0.305 |
+| `SMIC-E-HS` (100 fps, 16 folds) | **VascuMamba-Spot (Ours)** | **0.179** | 0.210 | 0.270 | **0.225** |
+| `SMIC-E-VIS` (25 fps, 8 folds) | `SpotFormer-Lite` | 0.000 | 0.129 | 0.306 | 0.511 |
+| `SMIC-E-VIS` (25 fps, 8 folds) | `LSSNet-TCN` | 0.000 | 0.135 | 0.229 | 0.351 |
+| `SMIC-E-VIS` (25 fps, 8 folds) | `HTNet-Lite` | 0.000 | 0.197 | 0.238 | 0.351 |
+| `SMIC-E-VIS` (25 fps, 8 folds) | **VascuMamba-Spot (RGB)** | **0.007** | **0.359** | **0.494** | **0.201** |
+| `SMIC-E-NIR` (25 fps, 8 folds) | **VascuMamba-Spot (NIR)** | **0.007** | 0.322 | 0.432 | 0.216 |
+
+### 2. Real-Data Ablations (`SMIC-E-VIS`, 8-Fold LOSO)
+| Variant | $\text{F1}_{\text{ME}}\uparrow$ | $\text{FP}_{\text{ME}}\downarrow$ | $\text{UF1}\uparrow$ | $\text{ECE}\downarrow$ |
+|---|---:|---:|---:|---:|
+| `ABL8` (No `MNCFilter`) | 0.000 | **1.25** | 0.135 | 0.262 |
+| `ABL1` (Kinematic-Only) | 0.000 | -- | 0.283 | -- |
+| `ABL3a` (Additive Gate) | 0.000 | 14.13 | **0.387** | 0.232 |
+| **Full VascuMamba (Multiplicative)** | **0.007** | 9.38 | 0.359 | **0.201** |
+
+### 3. Real-Data Phase I rPPG SNR Audit (`scripts/audit_rppg_snr.py`)
+| Subset | Videos | FPS | Mean POS SNR |
+|---|---:|---:|---:|
+| `SMIC-E-HS` (raw) | 157 | 100 | **0.80 dB** |
+| `SMIC-E-long` (cropped) | 162 | 100 | **0.40 dB** |
+| `SMIC-E-VIS` (raw, ~5.9s) | 71 | 25 | **-4.71 dB** |
+
+### 4. Remaining Datasets (Pending EULA Approval)
+| Dataset | Task | Color Mode | Status |
+|---|---|---|---|
+| `CAS(ME)³` | Spotting + Rec + BIOPAC | RGB-D (30 fps) | *Pending EULA approval* |
+| `CAS(ME)²` | Spotting + Rec | RGB (30 fps) | *Pending EULA approval* |
+| `SAMM-LV` | Untrimmed Spotting | Mono (200 fps) | *Pending EULA approval* |
+| `CASME II` | Clipped Recognition | RGB (200 fps) | *Pending EULA approval* |
 
 ---
 

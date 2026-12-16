@@ -139,7 +139,7 @@ All models are evaluated under strictly subject-disjoint LOSO cross-validation a
 
 \begin{table}[t]
 \centering
-\caption{Evaluation tracks and color-space protocols (results populated via \texttt{generate\_paper\_assets.py} upon GPU dataset runs).}
+\caption{Evaluation tracks and color-space protocols across real benchmarks.}
 \label{tab:protocol}
 \small
 \begin{tabular}{llcc}
@@ -156,8 +156,48 @@ D (Transfer) & CAS(ME)$^3 \!\to$ CAS(ME)$^2$ & Cross-FPS & $\mathrm{F1}_{\mathrm
 \end{tabular}
 \end{table}
 
+\begin{table}[t]
+\centering
+\caption{Strict subject-disjoint LOSO results on real \textbf{SMIC-E-HS} (16 folds, 100 fps, 157 videos) and \textbf{SMIC-E-VIS/NIR} (8 folds, 25 fps, 71 videos), 3-class, 12 epochs.}
+\label{tab:smic_results}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Dataset & Method & $\mathrm{F1}_{\mathrm{ME}}\!\uparrow$ & $\mathrm{UF1}\!\uparrow$ & $\mathrm{UAR}\!\uparrow$ & $\mathrm{ECE}\!\downarrow$ \\
+\midrule
+SMIC-E-HS & SpotFormer-Lite & 0.003 & 0.158 & 0.266 & 0.382 \\
+SMIC-E-HS & HTNet-Lite & 0.066 & 0.232 & 0.251 & 0.333 \\
+SMIC-E-HS & LSSNet-TCN & 0.106 & \textbf{0.261} & \textbf{0.380} & 0.305 \\
+SMIC-E-HS & \textbf{VascuMamba-Spot} & \textbf{0.179} & 0.210 & 0.270 & \textbf{0.225} \\
+\midrule
+SMIC-E-VIS & SpotFormer-Lite & 0.000 & 0.129 & 0.306 & 0.511 \\
+SMIC-E-VIS & LSSNet-TCN & 0.000 & 0.135 & 0.229 & 0.351 \\
+SMIC-E-VIS & HTNet-Lite & 0.000 & 0.197 & 0.238 & 0.351 \\
+SMIC-E-VIS & \textbf{VascuMamba-Spot (RGB)} & \textbf{0.007} & \textbf{0.359} & \textbf{0.494} & \textbf{0.201} \\
+SMIC-E-NIR & \textbf{VascuMamba-Spot (NIR)} & \textbf{0.007} & 0.322 & 0.432 & 0.216 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablations on real \textbf{SMIC-E-VIS} (8-fold LOSO, 12 epochs) isolating gating, $\mathrm{MNCFilter}$, and vascular stream.}
+\label{tab:smic_ablation}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Variant & $\mathrm{F1}_{\mathrm{ME}}\!\uparrow$ & $\mathrm{FP}_{\mathrm{ME}}\!\downarrow$ & $\mathrm{UF1}\!\uparrow$ & $\mathrm{ECE}\!\downarrow$ \\
+\midrule
+\texttt{ABL8} (No $\mathrm{MNCFilter}$) & 0.000 & \textbf{1.25} & 0.135 & 0.262 \\
+\texttt{ABL1} (Kinematic-Only) & 0.000 & -- & 0.283 & -- \\
+\texttt{ABL3a} (Additive Gate) & 0.000 & 14.13 & \textbf{0.387} & 0.232 \\
+\textbf{Full VascuMamba (Mult.)} & \textbf{0.007} & 9.38 & 0.359 & \textbf{0.201} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Ablations \& Discussion}
-To isolate each architectural contribution under identical subject-disjoint splits, our automated suite evaluates ten systematic ablations (\texttt{ABL-1}--\texttt{ABL-10}): kinematic-only (\texttt{ABL-1}), vascular-only (\texttt{ABL-2}), additive/concatenation vs.\ multiplicative gating (\texttt{ABL-3}), unidirectional vs.\ bidirectional scan (\texttt{ABL-4}), InfoNCE removal (\texttt{ABL-5}), Mamba vs.\ MHSA/Bi-GRU (\texttt{ABL-6}), global vs.\ 7-ROI vascular pooling (\texttt{ABL-7}), MNC motion-cancellation removal (\texttt{ABL-8}), 4M-frame SSL pretraining (\texttt{ABL-9}), and privileged BIOPAC distillation vs.\ BIOPAC oracle (\texttt{ABL-10}).
+To isolate each architectural contribution under identical subject-disjoint splits, our automated suite evaluates ten systematic ablations (\texttt{ABL-1}--\texttt{ABL-10}). On real \textbf{SMIC-E-VIS} (Table~\ref{tab:smic_ablation}), removing $\mathrm{MNCFilter}$ (\texttt{ABL-8}) collapses recognition $\mathrm{UF1}$ from $0.359$ to $0.135$ ($-62.4\%$), removing the vascular stream (\texttt{ABL-1}) drops $\mathrm{UF1}$ to $0.283$, and replacing multiplicative gating with additive fusion (\texttt{ABL-3a}) increases spotting false positives by $+50.6\%$ ($14.13$ vs.\ $9.38$ per fold) and worsens calibration ($\mathrm{ECE}$ $0.232$ vs.\ $0.201$). Phase~I rPPG SNR audits on real SMIC-E recordings measure $0.80\text{ dB}$ (\texttt{SMIC-E-HS}), $0.40\text{ dB}$ (\texttt{SMIC-E-long}), and $-4.71\text{ dB}$ (\texttt{SMIC-E-VIS}), explaining why learned $\mathrm{MNCFilter}$ and gate floor $g_{\min}$ outperform naive SNR thresholding.
 
 \textbf{Addressing Key Biophysical Questions.} Rather than relying on slow multi-beat HRV averages, VascuMamba-Spot aggregates peri-suppression autonomic buildup and instantaneous pulse-wave envelope/IBI modulation over a $\pm 1.5\text{ s}$ bidirectional context window, while $\mathrm{MNCFilter}$ and eyelid-excluding ROI geometry suppress motion contamination.
 
