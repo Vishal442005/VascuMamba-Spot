@@ -183,6 +183,7 @@ def run_loso_fold(
     lambda_distill: float = 0.5,
     seed: int = 42,
     device: torch.device | None = None,
+    max_train_len: int | None = None,
 ) -> dict[str, float]:
     """Train and evaluate a single subject-disjoint LOSO fold end-to-end."""
     fold.assert_disjoint()
@@ -190,7 +191,11 @@ def run_loso_fold(
     dev = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     train_ds = CachedFeatureDataset(
-        fold.train_records, cache_path, emotion_scheme=emotion_scheme, training=True
+        fold.train_records,
+        cache_path,
+        emotion_scheme=emotion_scheme,
+        training=True,
+        max_seq_len=max_train_len,
     )
     test_ds = CachedFeatureDataset(
         fold.test_records, cache_path, emotion_scheme=emotion_scheme, training=False

@@ -43,18 +43,15 @@ where $L_\alpha$ is the Lipschitz constant of $\alpha(t)$ over $[0,\tau]$. Conse
 \section{Benchmark Color-Space \& Protocol Summary}
 \begin{table}[h]
 \centering
-\caption{Dataset specifications respecting color-space integrity.}
+\caption{SMIC-E \& SMIC-E-long dataset specifications respecting color-space integrity.}
 \begin{tabular}{lcccc}
 \toprule
-Dataset & Color & FPS & Task & BIOPAC \\
+Dataset & Color & FPS & Videos / Subjects & Task \\
 \midrule
-CAS(ME)$^3$ & RGB-D & 30 & Spot+Rec & Yes \\
-CAS(ME)$^2$ & RGB & 30 & Spot+Rec & No \\
-CASME II & RGB & 200 & Clipped & No \\
-SMIC-E-HS/VIS & RGB & 100/25 & Spot+Rec & No \\
-SMIC-E-long & RGB & 100 & Spotting & No \\
-SAMM / SAMM-LV & Mono & 200 & Spot+Rec & No \\
-SMIC-E-NIR & NIR & 25 & Spot+Rec & No \\
+SMIC-E-HS & RGB & 100 & 157 / 16 & Spot+Rec \\
+SMIC-E-VIS & RGB & 25 & 71 / 8 & Spot+Rec \\
+SMIC-E-NIR & NIR & 25 & 71 / 8 & Spot+Rec \\
+SMIC-E-long & RGB & 100 & 162 / 16 & Untrimmed Spot \\
 \bottomrule
 \end{tabular}
 \end{table}

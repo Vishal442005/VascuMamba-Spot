@@ -99,12 +99,14 @@ class CachedFeatureDataset(Dataset):
         emotion_scheme: str = "5cls",
         training: bool = False,
         temporal_warp_range: tuple[float, float] | None = None,
+        max_seq_len: int | None = None,
     ) -> None:
         self.records = list(records)
         self.cache_path = Path(cache_path)
         self.emotion_map = EMOTION_TO_ID_3CLS if emotion_scheme == "3cls" else EMOTION_TO_ID_5CLS
         self.training = training
         self.temporal_warp_range = temporal_warp_range
+        self.max_seq_len = max_seq_len
 
     def __len__(self) -> int:
         return len(self.records)
@@ -135,6 +137,31 @@ class CachedFeatureDataset(Dataset):
             x_kin, x_phys, intervals = phase_preserving_temporal_warp(
                 x_kin, x_phys, intervals, self.temporal_warp_range
             )
+
+        if self.training and self.max_seq_len is not None and x_kin.shape[0] > self.max_seq_len:
+            t_total = x_kin.shape[0]
+            win = self.max_seq_len
+            if intervals:
+                anchor = intervals[int(np.random.randint(0, len(intervals)))]
+                center = anchor[1]
+                jitter = int(np.random.randint(-win // 4, win // 4 + 1))
+                start = max(0, min(t_total - win, center - win // 2 + jitter))
+            else:
+                start = int(np.random.randint(0, t_total - win + 1))
+            end = start + win
+            x_kin = x_kin[start:end]
+            x_phys = x_phys[start:end]
+            if biopac_arousal is not None and biopac_arousal.shape[0] == t_total:
+                biopac_arousal = biopac_arousal[start:end]
+            shifted: list[tuple[int, int, int, int]] = []
+            for on, ap, off, emo_id in intervals:
+                if off < start or on >= end:
+                    continue
+                s_on = max(0, on - start)
+                s_off = min(win - 1, off - start)
+                s_ap = max(s_on, min(s_off, ap - start))
+                shifted.append((s_on, s_ap, s_off, emo_id))
+            intervals = shifted
 
         targets = build_frame_targets(x_kin.shape[0], fps=fps, intervals=intervals)
         item = {

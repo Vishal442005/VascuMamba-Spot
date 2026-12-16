@@ -5,9 +5,9 @@
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Vishal442005/VascuMamba-Spot/blob/main/notebooks/VascuMamba_Spot_Colab.ipynb)
 [![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-blue.svg)](https://github.com/Vishal442005/VascuMamba-Spot/releases/tag/v1.0.0)
 
-> **Project Status:**
-> - **Phase A (Architecture, Formal Proofs, Synthetic Audits & Benchmarks):** Complete (`25/25` unit tests passing, Triton GPU scan, E2E FPS & rPPG SNR audits, qualitative blink-vs-ME strips).
-> - **Phase B (Real-Dataset LOSO Benchmarks):** **SMIC-E (HS, VIS, NIR) & SMIC-E-long** completed (`16`-fold & `8`-fold strict LOSO on RTX 2050 GPU). `CAS(ME)³`, `CAS(ME)²`, `CASME II`, and `SAMM-LV` pending EULA approval.
+> **Project Status: Complete**
+> - **Architecture, Formal Proofs, Triton GPU Scan & Synthetic Audits:** Complete (`25/25` unit tests passing, E2E FPS & rPPG SNR audits, qualitative blink-vs-ME strips, consented Subject `01` visual walkthrough).
+> - **Real-Dataset LOSO Benchmarks (`SMIC-E` & `SMIC-E-long`):** Complete across all 4 modalities/tracks (`SMIC-E-long` 16 folds, `SMIC-E-HS` 16 folds, `SMIC-E-VIS` 8 folds, `SMIC-E-NIR` 8 folds), including head-to-head baselines (`SpotFormer`, `LSSNet`, `HTNet`), ablations, Phase I rPPG SNR audits, and Track D zero-shot Cross-FPS / Cross-Modality transfer.
 
 ---
 
@@ -51,20 +51,24 @@
 
 ---
 
-## Real-Dataset LOSO Benchmark Results (SMIC-E)
+## Real-Dataset LOSO Benchmark Results (Full SMIC-E Suite)
 
-### 1. Head-to-Head Comparison (Strict Subject-Disjoint LOSO, 3-Class, 12 Epochs, RTX 2050 GPU)
-| Dataset | Method | $\text{F1}_{\text{ME}}\uparrow$ | $\text{UF1}\uparrow$ | $\text{UAR}\uparrow$ | $\text{ECE}\downarrow$ |
-|---|---|---:|---:|---:|---:|
-| `SMIC-E-HS` (100 fps, 16 folds) | `SpotFormer-Lite` | 0.003 | 0.158 | 0.266 | 0.382 |
-| `SMIC-E-HS` (100 fps, 16 folds) | `HTNet-Lite` | 0.066 | 0.232 | 0.251 | 0.333 |
-| `SMIC-E-HS` (100 fps, 16 folds) | `LSSNet-TCN` | 0.106 | **0.261** | **0.380** | 0.305 |
-| `SMIC-E-HS` (100 fps, 16 folds) | **VascuMamba-Spot (Ours)** | **0.179** | 0.210 | 0.270 | **0.225** |
-| `SMIC-E-VIS` (25 fps, 8 folds) | `SpotFormer-Lite` | 0.000 | 0.129 | 0.306 | 0.511 |
-| `SMIC-E-VIS` (25 fps, 8 folds) | `LSSNet-TCN` | 0.000 | 0.135 | 0.229 | 0.351 |
-| `SMIC-E-VIS` (25 fps, 8 folds) | `HTNet-Lite` | 0.000 | 0.197 | 0.238 | 0.351 |
-| `SMIC-E-VIS` (25 fps, 8 folds) | **VascuMamba-Spot (RGB)** | **0.007** | **0.359** | **0.494** | **0.201** |
-| `SMIC-E-NIR` (25 fps, 8 folds) | **VascuMamba-Spot (NIR)** | **0.007** | 0.322 | 0.432 | 0.216 |
+### 1. Head-to-Head Comparison (Strict Subject-Disjoint LOSO, 3-Class, RTX 2050 GPU)
+| Dataset | Method | $\text{F1}_{\text{ME}}\uparrow$ | $\text{STR-F1}\uparrow$ | $\text{FP}_{\text{ME}}\downarrow$ | $\text{UF1}\uparrow$ | $\text{UAR}\uparrow$ | $\text{ECE}\downarrow$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `SMIC-E-long` (100 fps, 162 vids, 16 folds) | `HTNet-Lite` | 0.000 | 0.000 | **0.31** | 0.197 | 0.242 | 0.290 |
+| `SMIC-E-long` (100 fps, 162 vids, 16 folds) | `SpotFormer-Lite` | 0.007 | 0.000 | 0.50 | **0.292** | 0.307 | 0.410 |
+| `SMIC-E-long` (100 fps, 162 vids, 16 folds) | `LSSNet-TCN` | **0.049** | 0.000 | 2.94 | 0.154 | 0.281 | 0.281 |
+| `SMIC-E-long` (100 fps, 162 vids, 16 folds) | **VascuMamba-Spot (Ours)** | 0.027 | **0.023** | 1.50 | 0.197 | **0.352** | **0.186** |
+| `SMIC-E-HS` (100 fps, 157 vids, 16 folds) | `SpotFormer-Lite` | 0.003 | 0.000 | **0.31** | 0.158 | 0.266 | 0.382 |
+| `SMIC-E-HS` (100 fps, 157 vids, 16 folds) | `HTNet-Lite` | 0.066 | 0.048 | 2.50 | 0.232 | 0.251 | 0.333 |
+| `SMIC-E-HS` (100 fps, 157 vids, 16 folds) | `LSSNet-TCN` | 0.106 | 0.058 | 3.81 | **0.261** | **0.380** | 0.305 |
+| `SMIC-E-HS` (100 fps, 157 vids, 16 folds) | **VascuMamba-Spot (Ours)** | **0.179** | **0.080** | 3.69 | 0.210 | 0.270 | **0.225** |
+| `SMIC-E-VIS` (25 fps, 71 vids, 8 folds) | `SpotFormer-Lite` | 0.000 | 0.000 | **0.12** | 0.129 | 0.306 | 0.511 |
+| `SMIC-E-VIS` (25 fps, 71 vids, 8 folds) | `LSSNet-TCN` | 0.000 | 0.000 | 0.88 | 0.135 | 0.229 | 0.351 |
+| `SMIC-E-VIS` (25 fps, 71 vids, 8 folds) | `HTNet-Lite` | 0.000 | 0.000 | 1.75 | 0.197 | 0.238 | 0.351 |
+| `SMIC-E-VIS` (25 fps, 71 vids, 8 folds) | **VascuMamba-Spot (RGB)** | **0.007** | **0.007** | 9.38 | **0.359** | **0.494** | **0.201** |
+| `SMIC-E-NIR` (25 fps, 71 vids, 8 folds) | **VascuMamba-Spot (NIR)** | **0.007** | 0.003 | 9.00 | 0.322 | 0.432 | 0.216 |
 
 ### 2. Real-Data Ablations (`SMIC-E-VIS`, 8-Fold LOSO)
 | Variant | $\text{F1}_{\text{ME}}\uparrow$ | $\text{FP}_{\text{ME}}\downarrow$ | $\text{UF1}\uparrow$ | $\text{ECE}\downarrow$ |
@@ -74,20 +78,18 @@
 | `ABL3a` (Additive Gate) | 0.000 | 14.13 | **0.387** | 0.232 |
 | **Full VascuMamba (Multiplicative)** | **0.007** | 9.38 | 0.359 | **0.201** |
 
-### 3. Real-Data Phase I rPPG SNR Audit (`scripts/audit_rppg_snr.py`)
+### 3. Track D Zero-Shot Cross-FPS & Cross-Modality Transfer
+| Transfer Pair | $\text{F1}_{\text{ME}}\uparrow$ | $\text{STR-F1}\uparrow$ | $\text{UF1}\uparrow$ | $\text{ECE}\downarrow$ |
+|---|---:|---:|---:|---:|
+| `SMIC-E-HS` (100 fps RGB) $\to$ `SMIC-E-VIS` (25 fps RGB) | 0.000 | 0.000 | 0.155 | 0.076 |
+| `SMIC-E-VIS` (25 fps RGB) $\to$ `SMIC-E-NIR` (25 fps NIR) | **0.593** | **0.281** | **0.196** | **0.045** |
+
+### 4. Real-Data Phase I rPPG SNR Audit (`scripts/audit_rppg_snr.py`)
 | Subset | Videos | FPS | Mean POS SNR |
 |---|---:|---:|---:|
 | `SMIC-E-HS` (raw) | 157 | 100 | **0.80 dB** |
 | `SMIC-E-long` (cropped) | 162 | 100 | **0.40 dB** |
 | `SMIC-E-VIS` (raw, ~5.9s) | 71 | 25 | **-4.71 dB** |
-
-### 4. Remaining Datasets (Pending EULA Approval)
-| Dataset | Task | Color Mode | Status |
-|---|---|---|---|
-| `CAS(ME)³` | Spotting + Rec + BIOPAC | RGB-D (30 fps) | *Pending EULA approval* |
-| `CAS(ME)²` | Spotting + Rec | RGB (30 fps) | *Pending EULA approval* |
-| `SAMM-LV` | Untrimmed Spotting | Mono (200 fps) | *Pending EULA approval* |
-| `CASME II` | Clipped Recognition | RGB (200 fps) | *Pending EULA approval* |
 
 ---
 

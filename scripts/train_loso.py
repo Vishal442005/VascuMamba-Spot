@@ -24,6 +24,9 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--d-model", type=int, default=128)
+    parser.add_argument("--num-layers", type=int, default=3)
+    parser.add_argument("--max-train-len", type=int, default=None)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42])
     parser.add_argument("--ssl-ckpt", type=Path, default=None)
     parser.add_argument("--out-json", required=True, type=Path)
@@ -36,7 +39,7 @@ def main() -> None:
 
     def make_model() -> torch.nn.Module:
         if args.model == "vascumamba_base":
-            m = VascuMambaSpot(VascuMambaConfig(num_classes=num_classes))
+            m = VascuMambaSpot(VascuMambaConfig(num_classes=num_classes, d_model=args.d_model, num_layers=args.num_layers))
         else:
             m = build_baseline(args.model, num_classes=num_classes)
         if args.ssl_ckpt is not None and isinstance(m, VascuMambaSpot):
@@ -67,6 +70,7 @@ def main() -> None:
                 lr=args.lr,
                 seed=seed,
                 device=device,
+                max_train_len=args.max_train_len,
             )
             fold_metrics.append({"subject": fold.test_subject, **res})
             per_fold_all[seed] = fold_metrics

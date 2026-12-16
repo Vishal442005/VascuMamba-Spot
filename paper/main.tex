@@ -121,7 +121,7 @@ With physical-time step scaling $\Delta_t^{\mathrm{phys}} = (\Delta t_f / 0.02)\
 We train end-to-end with Gaussian Focal Apex loss, 1D Temporal Distance-IoU loss, Cross-Modal InfoNCE alignment, and Effective-Number Class-Balanced Focal loss, augmented by optional 4M-frame masked neuro-vascular SSL pretraining and privileged BIOPAC gate distillation on CAS(ME)$^3$~\cite{li2022casme3}.
 
 \section{Experiments \& Complexity Verification}
-All models are evaluated under strictly subject-disjoint LOSO cross-validation across CAS(ME)$^3$~\cite{li2022casme3}, CAS(ME)$^2$~\cite{qu2017casme2sq}, SAMM-LV, CASME~II~\cite{yan2014casme2}, SAMM~\cite{davison2018samm}, and SMIC / SMIC-E / SMIC-E-long~\cite{li2013smic,li2018smice,tran2021smicelong} against 20 registered baselines (including SpotFormer, LSSNet, HTNet, DiffME, SLViT, and MicroMamba), reporting MEGC $\mathrm{IoU}\ge 0.5$ spotting ($\mathrm{F1}_{\mathrm{ME}}, \mathrm{F1}_{\mathrm{MaE}}$), recognition ($\mathrm{UF1}, \mathrm{UAR}$), $\mathrm{STR\text{-}F1}$, and ECE, with paired Wilcoxon signed-rank tests and Holm-Bonferroni correction (Table~\ref{tab:protocol}). Qualitative verification strips (Fig.~\ref{fig:failure}) illustrate true-positive suppression, un-aroused eyeblink rejection, and monochrome fallback failure modes.
+All models are evaluated under strictly subject-disjoint Leave-One-Subject-Out (LOSO) cross-validation across the full \textbf{SMIC-E} suite~\cite{li2013smic,li2018smice,tran2021smicelong}—\textbf{SMIC-E-HS} (100~fps RGB, 157 clips, 16 folds), \textbf{SMIC-E-VIS} (25~fps RGB, 71 clips, 8 folds), \textbf{SMIC-E-NIR} (25~fps NIR monochrome fallback, 71 clips, 8 folds), and \textbf{SMIC-E-long} (100~fps untrimmed long videos, 162 videos, 16 folds)—against SpotFormer, LSSNet, and HTNet baselines, reporting MEGC $\mathrm{IoU}\ge 0.5$ spotting ($\mathrm{F1}_{\mathrm{ME}}, \mathrm{STR\text{-}F1}, \mathrm{FP}_{\mathrm{ME}}$), recognition ($\mathrm{UF1}, \mathrm{UAR}$), and ECE (Tables~\ref{tab:protocol}--\ref{tab:smic_transfer}). Qualitative verification strips (Fig.~\ref{fig:failure}) illustrate true-positive suppression, un-aroused eyeblink rejection, and monochrome fallback failure modes.
 
 \begin{figure}[t]
 \centering
@@ -139,42 +139,60 @@ All models are evaluated under strictly subject-disjoint LOSO cross-validation a
 
 \begin{table}[t]
 \centering
-\caption{Evaluation tracks and color-space protocols across real benchmarks.}
+\caption{Evaluation tracks and color-space protocols across the SMIC-E suite.}
 \label{tab:protocol}
 \small
 \begin{tabular}{llcc}
 \toprule
 Track & Benchmark & Mode & Primary Metric \\
 \midrule
-A (Spotting) & CAS(ME)$^3$, CAS(ME)$^2$, SMIC-E-long & RGB POS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{F1}_{\mathrm{MaE}}$ \\
-A (Spotting) & SAMM-LV & Mono Fallback & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{F1}_{\mathrm{all}}$ \\
-B (Clipped) & CASME II, SMIC-E-HS/VIS & RGB POS & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
-B (Clipped) & SAMM, SMIC-E-NIR & Mono / NIR & $\mathrm{UF1}$, $\mathrm{UAR}$ \\
-C (STR) & CAS(ME)$^3$, CAS(ME)$^2$ & RGB POS & $\mathrm{STR\text{-}F1}$, ECE \\
-D (Transfer) & CAS(ME)$^3 \!\to$ CAS(ME)$^2$ & Cross-FPS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{UF1}$ \\
+A (Untrimmed) & SMIC-E-long (100 fps) & RGB POS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{STR\text{-}F1}$ \\
+B (Long Clips) & SMIC-E-HS / VIS & RGB POS & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{UF1}$, $\mathrm{UAR}$ \\
+B (NIR Fallback) & SMIC-E-NIR (25 fps) & NIR ($m_{\mathrm{rgb}}\!=\!0$) & $\mathrm{UF1}$, $\mathrm{UAR}$, ECE \\
+D (Transfer) & HS$\to$VIS, VIS$\to$NIR & Cross-FPS / Mod & $\mathrm{F1}_{\mathrm{ME}}$, $\mathrm{UF1}$, ECE \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Strict subject-disjoint LOSO results on real \textbf{SMIC-E-HS} (16 folds, 100 fps, 157 videos) and \textbf{SMIC-E-VIS/NIR} (8 folds, 25 fps, 71 videos), 3-class, 12 epochs.}
+\caption{Strict subject-disjoint LOSO results across \textbf{SMIC-E-long} (16 folds, 100~fps, 162 untrimmed videos), \textbf{SMIC-E-HS} (16 folds, 100~fps, 157 videos), and \textbf{SMIC-E-VIS/NIR} (8 folds, 25~fps, 71 videos), 3-class.}
 \label{tab:smic_results}
 \small
-\begin{tabular}{llcccc}
+\begin{tabular}{llcccccc}
 \toprule
-Dataset & Method & $\mathrm{F1}_{\mathrm{ME}}\!\uparrow$ & $\mathrm{UF1}\!\uparrow$ & $\mathrm{UAR}\!\uparrow$ & $\mathrm{ECE}\!\downarrow$ \\
+Dataset & Method & $\mathrm{F1}_{\mathrm{ME}}\!\uparrow$ & $\mathrm{STR\text{-}F1}\!\uparrow$ & $\mathrm{FP}_{\mathrm{ME}}\!\downarrow$ & $\mathrm{UF1}\!\uparrow$ & $\mathrm{UAR}\!\uparrow$ & $\mathrm{ECE}\!\downarrow$ \\
 \midrule
-SMIC-E-HS & SpotFormer-Lite & 0.003 & 0.158 & 0.266 & 0.382 \\
-SMIC-E-HS & HTNet-Lite & 0.066 & 0.232 & 0.251 & 0.333 \\
-SMIC-E-HS & LSSNet-TCN & 0.106 & \textbf{0.261} & \textbf{0.380} & 0.305 \\
-SMIC-E-HS & \textbf{VascuMamba-Spot} & \textbf{0.179} & 0.210 & 0.270 & \textbf{0.225} \\
+SMIC-E-long & HTNet-Lite & 0.000 & 0.000 & \textbf{0.31} & 0.197 & 0.242 & 0.290 \\
+SMIC-E-long & SpotFormer-Lite & 0.007 & 0.000 & 0.50 & \textbf{0.292} & 0.307 & 0.410 \\
+SMIC-E-long & LSSNet-TCN & \textbf{0.049} & 0.000 & 2.94 & 0.154 & 0.281 & 0.281 \\
+SMIC-E-long & \textbf{VascuMamba-Spot} & 0.027 & \textbf{0.023} & 1.50 & 0.197 & \textbf{0.352} & \textbf{0.186} \\
 \midrule
-SMIC-E-VIS & SpotFormer-Lite & 0.000 & 0.129 & 0.306 & 0.511 \\
-SMIC-E-VIS & LSSNet-TCN & 0.000 & 0.135 & 0.229 & 0.351 \\
-SMIC-E-VIS & HTNet-Lite & 0.000 & 0.197 & 0.238 & 0.351 \\
-SMIC-E-VIS & \textbf{VascuMamba-Spot (RGB)} & \textbf{0.007} & \textbf{0.359} & \textbf{0.494} & \textbf{0.201} \\
-SMIC-E-NIR & \textbf{VascuMamba-Spot (NIR)} & \textbf{0.007} & 0.322 & 0.432 & 0.216 \\
+SMIC-E-HS & SpotFormer-Lite & 0.003 & 0.000 & \textbf{0.31} & 0.158 & 0.266 & 0.382 \\
+SMIC-E-HS & HTNet-Lite & 0.066 & 0.048 & 2.50 & 0.232 & 0.251 & 0.333 \\
+SMIC-E-HS & LSSNet-TCN & 0.106 & 0.058 & 3.81 & \textbf{0.261} & \textbf{0.380} & 0.305 \\
+SMIC-E-HS & \textbf{VascuMamba-Spot} & \textbf{0.179} & \textbf{0.080} & 3.69 & 0.210 & 0.270 & \textbf{0.225} \\
+\midrule
+SMIC-E-VIS & SpotFormer-Lite & 0.000 & 0.000 & \textbf{0.12} & 0.129 & 0.306 & 0.511 \\
+SMIC-E-VIS & LSSNet-TCN & 0.000 & 0.000 & 0.88 & 0.135 & 0.229 & 0.351 \\
+SMIC-E-VIS & HTNet-Lite & 0.000 & 0.000 & 1.75 & 0.197 & 0.238 & 0.351 \\
+SMIC-E-VIS & \textbf{VascuMamba-Spot (RGB)} & \textbf{0.007} & \textbf{0.007} & 9.38 & \textbf{0.359} & \textbf{0.494} & \textbf{0.201} \\
+SMIC-E-NIR & \textbf{VascuMamba-Spot (NIR)} & \textbf{0.007} & 0.003 & 9.00 & 0.322 & 0.432 & 0.216 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Track D zero-shot cross-FPS and cross-modality transfer.}
+\label{tab:smic_transfer}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Transfer Pair & $\mathrm{F1}_{\mathrm{ME}}\!\uparrow$ & $\mathrm{STR\text{-}F1}\!\uparrow$ & $\mathrm{UF1}\!\uparrow$ & $\mathrm{ECE}\!\downarrow$ \\
+\midrule
+SMIC-E-HS (100 fps) $\to$ VIS (25 fps) & 0.000 & 0.000 & 0.155 & 0.076 \\
+SMIC-E-VIS (RGB) $\to$ NIR ($m_{\mathrm{rgb}}\!=\!0$) & \textbf{0.593} & \textbf{0.281} & \textbf{0.196} & \textbf{0.045} \\
 \bottomrule
 \end{tabular}
 \end{table}
