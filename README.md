@@ -3,11 +3,12 @@
 **Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Untrimmed Micro-Expression Spotting and Recognition**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Vishal442005/VascuMamba-Spot/blob/main/notebooks/VascuMamba_Spot_Colab.ipynb)
-[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-blue.svg)](https://github.com/Vishal442005/VascuMamba-Spot/releases/tag/v1.0.0)
+[![Release v1.3.0](https://img.shields.io/badge/release-v1.3.0-blue.svg)](https://github.com/Vishal442005/VascuMamba-Spot/releases/tag/v1.3.0)
 
-> **Project Status: Complete**
-> - **Architecture, Formal Proofs, Triton GPU Scan & Synthetic Audits:** Complete (`25/25` unit tests passing, E2E FPS & rPPG SNR audits, qualitative blink-vs-ME strips, consented Subject `01` visual walkthrough).
-> - **Real-Dataset LOSO Benchmarks (`SMIC-E` & `SMIC-E-long`):** Complete across all 4 modalities/tracks (`SMIC-E-long` 16 folds, `SMIC-E-HS` 16 folds, `SMIC-E-VIS` 8 folds, `SMIC-E-NIR` 8 folds), including head-to-head baselines (`SpotFormer`, `LSSNet`, `HTNet`), ablations, Phase I rPPG SNR audits, and Track D zero-shot Cross-FPS / Cross-Modality transfer.
+> **Project Status: Complete (*Neurocomputing* Elsevier Submission Ready)**
+> - **Architecture, Formal Proofs, Triton GPU Scan & Pixel-Level Visuals:** Complete (`25/25` unit tests passing, E2E FPS & rPPG SNR audits, qualitative blink-vs-ME strips, consented Subject `01` pixel-level walkthrough [`paper/neurocomputing/figures/fig_pixel_walkthrough.pdf`](paper/neurocomputing/figures/fig_pixel_walkthrough.pdf)).
+> - **Real-Dataset LOSO Benchmarks (19 Comparative Models + 11 Ablations):** Complete across all 4 `SMIC-E` & `SMIC-E-long` tracks (`SMIC-E-long` 16 folds, `SMIC-E-HS` 16 folds, `SMIC-E-VIS` 8 folds, `SMIC-E-NIR` 8 folds), paired Wilcoxon Holm–Bonferroni tests, Phase I rPPG SNR audits, and Track D zero-shot Cross-FPS / Cross-Modality transfer.
+> - **Elsevier *Neurocomputing* Package (`paper/neurocomputing/`):** Complete `elsarticle` manuscript, supplementary material, Highlights ($\le 85$ chars), Cover Letter, Declaration of Competing Interests, CRediT statement, and programmatic table/plot builder (`scripts/build_neurocomputing_assets.py`).
 
 ---
 
@@ -70,13 +71,22 @@
 | `SMIC-E-VIS` (25 fps, 71 vids, 8 folds) | **VascuMamba-Spot (RGB)** | **0.007** | **0.007** | 9.38 | **0.359** | **0.494** | **0.201** |
 | `SMIC-E-NIR` (25 fps, 71 vids, 8 folds) | **VascuMamba-Spot (NIR)** | **0.007** | 0.003 | 9.00 | 0.322 | 0.432 | 0.216 |
 
-### 2. Real-Data Ablations (`SMIC-E-VIS`, 8-Fold LOSO)
-| Variant | $\text{F1}_{\text{ME}}\uparrow$ | $\text{FP}_{\text{ME}}\downarrow$ | $\text{UF1}\uparrow$ | $\text{ECE}\downarrow$ |
-|---|---:|---:|---:|---:|
-| `ABL8` (No `MNCFilter`) | 0.000 | **1.25** | 0.135 | 0.262 |
-| `ABL1` (Kinematic-Only) | 0.000 | -- | 0.283 | -- |
-| `ABL3a` (Additive Gate) | 0.000 | 14.13 | **0.387** | 0.232 |
-| **Full VascuMamba (Multiplicative)** | **0.007** | 9.38 | 0.359 | **0.201** |
+### 2. Real-Data Ablations (`SMIC-E-VIS`, 8-Fold LOSO, 11 Configurations)
+| Variant | $\text{F1}_{\text{ME}}\uparrow$ | $\text{FP}_{\text{ME}}\downarrow$ | $\text{UF1}\uparrow$ | $\text{UAR}\uparrow$ | $\text{ECE}\downarrow$ |
+|---|---:|---:|---:|---:|---:|
+| `ABL-1` Kinematic-Only ($g_t=1$) | 0.000 | 3.88 | 0.267 | 0.479 | 0.206 |
+| `ABL-2` Vascular-Only | 0.000 | **0.12** | 0.195 | 0.385 | **0.154** |
+| `ABL-3a` Additive Gate | 0.000 | 14.12 | **0.387** | 0.437 | 0.232 |
+| `ABL-3b` Concatenation Fusion | 0.000 | 2.12 | 0.192 | 0.292 | 0.288 |
+| `ABL-4` Unidirectional Mamba | 0.006 | 2.75 | 0.079 | 0.229 | 0.267 |
+| `ABL-5` No Cross-Modal InfoNCE | 0.000 | 2.12 | 0.209 | 0.312 | 0.301 |
+| `ABL-6a` Transformer MHSA | 0.000 | 1.75 | 0.056 | 0.125 | 0.287 |
+| `ABL-6b` Bi-GRU Backbone | 0.010 | 3.75 | 0.266 | 0.422 | 0.234 |
+| `ABL-7` Global Face Vascular Pool | **0.021** | 1.25 | 0.246 | 0.417 | 0.259 |
+| `ABL-8` No `MNCFilter` | 0.000 | 1.25 | 0.135 | 0.251 | 0.262 |
+| **Full VascuMamba-Spot (Mult.)** | 0.007 | 9.38 | 0.359 | **0.494** | 0.201 |
+
+*(All 19 `SMIC-E-VIS` comparative baselines including `MicroMamba` `0.260`, `AMMSM` `0.246`, `OFF-ApexNet` `0.238`, `Transformer-Spot` `0.225`, `MTSN` `0.216`, `HTNet` `0.197`, `BiGRU` `0.192`, `MDMO` `0.174`, `DiffME` `0.171`, `Bi-WOOF` `0.166`, `LSSNet` `0.135`, `SpotFormer` `0.129`, `FeatRef` `0.120`, `SLViT` `0.119`, and `STSTNet` `0.076` are programmatically compiled into `paper/neurocomputing/tables/smic_vis_all_baselines.tex`.)*
 
 ### 3. Track D Zero-Shot Cross-FPS & Cross-Modality Transfer
 | Transfer Pair | $\text{F1}_{\text{ME}}\uparrow$ | $\text{STR-F1}\uparrow$ | $\text{UF1}\uparrow$ | $\text{ECE}\downarrow$ |

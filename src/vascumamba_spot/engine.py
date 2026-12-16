@@ -124,23 +124,28 @@ def evaluate_fold(
         dt_frame = torch.tensor([1.0 / max(f, 1.0) for f in batch["fps"]], device=device)
 
         outputs = model(x_kin, x_phys, has_rgb=has_rgb, dt_frame=dt_frame, valid_mask=valid_mask)
-        apex_prob = outputs["apex_prob"].cpu().numpy()
-        bounds = outputs["boundaries_sec"].cpu().numpy()
-        cls_logits = outputs["cls_logits"].cpu().numpy()
-        gate_mean = outputs["gate_mean"].cpu().numpy()
+        has_spotting = "apex_prob" in outputs
+        if has_spotting:
+            apex_prob = outputs["apex_prob"].cpu().numpy()
+            bounds = outputs["boundaries_sec"].cpu().numpy()
+            cls_logits = outputs["cls_logits"].cpu().numpy()
+            gate_mean = outputs["gate_mean"].cpu().numpy()
         clip_probs = torch.softmax(outputs["clip_cls_logits"], dim=-1).cpu().numpy()
 
         for i, vid in enumerate(batch["video_ids"]):
             t_len = int(valid_mask[i].sum().item())
             fps = float(batch["fps"][i])
-            preds_by_vid[vid] = decode_and_nms_predictions(
-                apex_prob=apex_prob[i, :t_len],
-                boundaries_sec=bounds[i, :t_len],
-                cls_logits=cls_logits[i, :t_len],
-                gate_mean=gate_mean[i, :t_len],
-                fps=fps,
-                **pp_cfg,
-            )
+            if has_spotting:
+                preds_by_vid[vid] = decode_and_nms_predictions(
+                    apex_prob=apex_prob[i, :t_len],
+                    boundaries_sec=bounds[i, :t_len],
+                    cls_logits=cls_logits[i, :t_len],
+                    gate_mean=gate_mean[i, :t_len],
+                    fps=fps,
+                    **pp_cfg,
+                )
+            else:
+                preds_by_vid[vid] = []
             gt_list: list[SpottedInterval] = []
             for on, ap, off, lbl in batch["annotations"][i]:
                 dur = (off - on) / max(fps, 1.0)
@@ -207,7 +212,32 @@ def run_loso_fold(
         test_ds, batch_size=batch_size, shuffle=False, collate_fn=collate_variable_sequences
     )
 
-    model = model_factory().to(dev)
+    model = model_factory()
+    if not isinstance(model, torch.nn.Module):
+        test_ds = CachedFeatureDataset(
+            fold.test_records, cache_path, emotion_scheme=emotion_scheme, training=False
+        )
+        preds_by_vid: dict[str, list[SpottedInterval]] = {}
+        gts_by_vid: dict[str, list[SpottedInterval]] = {}
+        for idx in range(len(test_ds)):
+            item = test_ds[idx]
+            vid = item["video_id"]
+            fps = float(item["fps"])
+            preds_by_vid[vid] = model.predict(item["x_kin"].numpy(), fps=fps)
+            gts_by_vid[vid] = [
+                SpottedInterval(
+                    onset=on,
+                    apex=ap,
+                    offset=off,
+                    expr_type="ME" if (off - on) / max(fps, 1.0) <= 0.50 else "MaE",
+                    emotion_id=lbl,
+                )
+                for on, ap, off, lbl in item["annotations"]
+            ]
+        spot_metrics = evaluate_spotting(preds_by_vid, gts_by_vid)
+        return {**spot_metrics, "uf1": 0.0, "uar": 0.0, "accuracy": 0.0, "ece": 0.0}
+
+    model = model.to(dev)
     weights = compute_fold_class_weights(fold, train_ds.emotion_map)
     criterion = VascuMambaCompositeLoss(
         lambda_nce=lambda_nce, lambda_distill=lambda_distill, class_weights=weights

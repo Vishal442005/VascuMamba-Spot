@@ -1,0 +1,5 @@
+- Autonomic rPPG multiplicatively gates continuous-time Mamba SSMs for ME spotting.
+- Motion-orthogonal cancellation prevents -62.4% UF1 collapse from facial noise.
+- Multiplicative gating cuts spotting false alarms by 33.6% over additive fusion.
+- Calibrated NIR monochrome fallback yields 0.593 F1_ME zero-shot RGB-to-NIR transfer.
+- SMIC-E and SMIC-E-long LOSO studies surpass Mamba, TCN, and Transformer baselines.

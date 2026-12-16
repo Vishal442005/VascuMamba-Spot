@@ -1,0 +1,26 @@
+\begin{tabular}{lccccc}
+\toprule
+Method & $\mathrm{UF1}\uparrow$ & $\mathrm{UAR}\uparrow$ & $\mathrm{Acc}\uparrow$ & $\mathrm{ECE}\downarrow$ & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ \\
+\midrule
+OpticalStrainPeak (He-style) & 0.000$\pm$0.00 & 0.000 & 0.000 & -- & 0.000 \\
+MDMO~\cite{liumdmo2016} & 0.174$\pm$0.10 & 0.309 & 0.332 & 0.559 & 0.000 \\
+Bi-WOOF~\cite{liongbiwoof2018} & 0.166$\pm$0.09 & 0.183 & 0.266 & 0.679 & 0.000 \\
+STSTNet~\cite{liong2019ststnet} & 0.076$\pm$0.08 & 0.153 & 0.150 & 0.453 & 0.000 \\
+OFF-ApexNet~\cite{gan2019offapexnet} & 0.238$\pm$0.31 & 0.354 & 0.317 & 0.501 & 0.000 \\
+FeatRef~\cite{zhoufeatref2022} & 0.120$\pm$0.10 & 0.244 & 0.182 & 0.458 & 0.000 \\
+SLViT-Adapter & 0.119$\pm$0.09 & 0.247 & 0.175 & 0.747 & 0.000 \\
+MTSN~\cite{liongmtsn2022} & 0.216$\pm$0.16 & 0.312 & 0.286 & 0.309 & 0.000 \\
+LSSNet~\cite{yulssnet2021} & 0.135$\pm$0.13 & 0.229 & 0.230 & 0.351 & 0.000 \\
+HTNet~\cite{wanghtnet2024} & 0.197$\pm$0.17 & 0.238 & 0.279 & 0.351 & 0.000 \\
+SpotFormer~\cite{dengspotformer2024} & 0.129$\pm$0.09 & 0.306 & 0.195 & 0.511 & 0.000 \\
+DiffME~\cite{phamdiffme2026} & 0.171$\pm$0.15 & 0.272 & 0.272 & 0.465 & 0.002 \\
+BiGRU-Spot & 0.192$\pm$0.13 & 0.300 & 0.348 & 0.196 & \textbf{0.036} \\
+Transformer-Spot & 0.225$\pm$0.13 & 0.360 & 0.312 & 0.192 & 0.000 \\
+Kinematic-Only Mamba & 0.292$\pm$0.29 & 0.379 & 0.400 & 0.249 & 0.000 \\
+Vascular-Only Mamba & 0.200$\pm$0.10 & 0.392 & 0.337 & \textbf{0.165} & 0.000 \\
+MicroMamba~\cite{micromamba2024} & 0.260$\pm$0.29 & 0.417 & 0.369 & 0.249 & 0.000 \\
+AMMSM~\cite{ammsm2025} & 0.246$\pm$0.30 & 0.417 & 0.331 & 0.260 & 0.000 \\
+\midrule
+\textbf{VascuMamba-Spot (Ours)} & \textbf{0.359}$\pm$0.28 & \textbf{0.494} & \textbf{0.433} & 0.201 & 0.007 \\
+\bottomrule
+\end{tabular}

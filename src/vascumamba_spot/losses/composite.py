@@ -47,6 +47,25 @@ class VascuMambaCompositeLoss(nn.Module):
         valid_mask = batch.get("valid_mask")
         pos_mask = batch["pos_mask"]
 
+        if "apex_prob" not in outputs:
+            # Clip-only recognition baseline (e.g., STSTNet, OFF-ApexNet, FeatRef, SLViT, MDMO, Bi-WOOF)
+            cls_t = batch["cls_target"]
+            clip_targets = []
+            for row in cls_t:
+                valid_lbls = row[row != -100]
+                clip_targets.append(valid_lbls[0] if valid_lbls.numel() > 0 else torch.tensor(-100, device=cls_t.device))
+            clip_y = torch.stack(clip_targets)
+            l_cls = self.cls_loss(outputs["clip_cls_logits"], clip_y)
+            zero = l_cls * 0.0
+            return {
+                "loss": self.lambda_cls * l_cls,
+                "l_apex": zero.detach(),
+                "l_iou": zero.detach(),
+                "l_nce": zero.detach(),
+                "l_cls": l_cls.detach(),
+                "l_distill": zero.detach(),
+            }
+
         l_apex = self.focal_apex(outputs["apex_prob"], batch["apex_target"], valid_mask=valid_mask)
         l_iou = self.diou(outputs["boundaries_sec"], batch["boundary_target"], pos_mask=pos_mask)
         l_nce = (

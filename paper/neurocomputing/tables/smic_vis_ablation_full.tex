@@ -1,0 +1,18 @@
+\begin{tabular}{lcccccc}
+\toprule
+Variant & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{FP}_{\mathrm{ME}}\downarrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{UAR}\uparrow$ & $\mathrm{ECE}\downarrow$ & $p_{\mathrm{adj}}$ \\
+\midrule
+\texttt{ABL-1} Kinematic-Only ($g_t{=}1$) & 0.000 & 3.88 & 0.267 & 0.479 & 0.206 & 0.781 \\
+\texttt{ABL-2} Vascular-Only & 0.000 & \textbf{0.12} & 0.195 & 0.385 & \textbf{0.154} & 0.781 \\
+\texttt{ABL-3a} Additive Gate & 0.000 & 14.12 & \textbf{0.387} & 0.437 & 0.232 & 0.781 \\
+\texttt{ABL-3b} Concatenation Fusion & 0.000 & 2.12 & 0.192 & 0.292 & 0.288 & 0.438 \\
+\texttt{ABL-4} Unidirectional Mamba & 0.006 & 2.75 & 0.079 & 0.229 & 0.267 & 0.281 \\
+\texttt{ABL-5} No Cross-Modal InfoNCE & 0.000 & 2.12 & 0.209 & 0.312 & 0.301 & 0.781 \\
+\texttt{ABL-6a} Transformer MHSA Backbone & 0.000 & 1.75 & 0.056 & 0.125 & 0.287 & 0.234 \\
+\texttt{ABL-6b} Bi-GRU Backbone & 0.010 & 3.75 & 0.266 & 0.422 & 0.234 & 0.781 \\
+\texttt{ABL-7} Global Face Vascular Pool & \textbf{0.021} & 1.25 & 0.246 & 0.417 & 0.259 & 0.750 \\
+\texttt{ABL-8} No $\mathrm{MNCFilter}$ & 0.000 & 1.25 & 0.135 & 0.251 & 0.262 & 0.281 \\
+\midrule
+\textbf{Full VascuMamba-Spot (Mult.)} & 0.007 & 9.38 & 0.359 & \textbf{0.494} & 0.201 & -- \\
+\bottomrule
+\end{tabular}

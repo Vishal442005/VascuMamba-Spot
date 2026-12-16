@@ -1,0 +1,49 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\begin{document}
+\begin{flushright}
+Vishal Chandel\\
+Jawaharlal Nehru Government Engineering College (JNGEC)\\
+Sundernagar, Himachal Pradesh, India\\
+Email: chandelvishal445@gmail.com\\
+Date: December 16, 2026
+\end{flushright}
+
+\vspace{1em}
+\textbf{To: The Editors-in-Chief}\\
+\textit{Neurocomputing} (Elsevier B.V.)
+
+\vspace{1em}
+\textbf{Subject:} Submission of Original Research Manuscript --- ``VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition''
+
+\vspace{1em}
+Dear Editors,
+
+We are pleased to submit our original manuscript, \textbf{``VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition,''} for consideration for publication in \textit{Neurocomputing}.
+
+\textit{Neurocomputing} is an ideal venue for this work because it recently published both the long-video SMIC-E-long micro-expression spotting benchmark (Tran et al., \textit{Neurocomputing}, 443:356--368, 2021) and the Hierarchical Temporal Network (HTNet, Wang et al., \textit{Neurocomputing}, 2024). While recent visual Mamba approaches (e.g., MicroMamba, AMMSM, MERba, MambaMER) focus solely on clipped recognition from surface motion, spontaneous micro-expressions remain confounded by non-emotional eyeblinks and rigid head motion.
+
+In this manuscript, we make the following original contributions:
+\begin{enumerate}
+  \item \textbf{Multiplicative Continuous-Time Autonomic Gating:} We couple a 12-ROI Cauchy optical strain-rate stream with a 7-ROI motion-debiased rPPG stream inside a Bidirectional Selective State-Space Model (Mamba) running in $O(T)$ complexity via a fused Triton GPU scan, where autonomic arousal multiplicatively scales both physical-time ZOH steps $\Delta_t^{\mathrm{kin}}$ and input projections $B_t^{\mathrm{kin}}$.
+  \item \textbf{Formal Stability \& Cross-FPS Theorems:} We prove exponential eyeblink suppression under bounded non-emotional blink duration and gate floor $g_{\min} > 0$, first-order illumination/melanin invariance, and $O(1/f_s)$ continuous-time ZOH discretization invariance across heterogeneous frame rates (25--200~fps).
+  \item \textbf{Comprehensive Empirical Evaluation on the Full SMIC-E Suite:} We conduct strict subject-disjoint Leave-One-Subject-Out (LOSO) evaluations across SMIC-E-long (16 folds), SMIC-E-HS (16 folds), SMIC-E-VIS (8 folds), and SMIC-E-NIR (8 folds) against twenty comparative baselines (including MicroMamba, AMMSM, SpotFormer, HTNet, LSSNet, MTSN, DiffME, STSTNet, OFF-ApexNet, and FeatRef) alongside full ablations, Wilcoxon Holm--Bonferroni significance tests, and zero-shot Cross-FPS / Cross-Modality transfer.
+\end{enumerate}
+
+\textbf{Confirmations \& Ethics Compliance:}
+\begin{itemize}
+  \item This manuscript is original, has not been published elsewhere, and is not under consideration by any other journal.
+  \item All experiments comply with the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR requirements; no raw datasets are redistributed, and visual walkthrough figures show only consented Subject~01 without personal identifiers.
+  \item All code, configs, unit tests, and automated LaTeX table builders are publicly archived at \url{https://github.com/Vishal442005/VascuMamba-Spot}.
+\end{itemize}
+
+Thank you for your time and consideration.
+
+\vspace{1em}
+Sincerely,\\[1.5em]
+Vishal Chandel\\
+JNGEC Sundernagar, Himachal Pradesh, India
+\end{document}
