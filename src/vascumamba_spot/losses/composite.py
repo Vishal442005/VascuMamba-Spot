@@ -56,7 +56,7 @@ class VascuMambaCompositeLoss(nn.Module):
                 pos_mask=pos_mask,
                 valid_mask=valid_mask,
             )
-            if self.lambda_nce > 0.0
+            if self.lambda_nce > 0.0 and "z_kin_nce" in outputs and "z_phys_nce" in outputs
             else l_apex * 0.0
         )
         l_cls = self.cls_loss(outputs["cls_logits"], batch["cls_target"])
