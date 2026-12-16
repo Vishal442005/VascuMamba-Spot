@@ -62,6 +62,11 @@ def main() -> None:
                 device=device,
             )
             fold_metrics.append({"subject": fold.test_subject, **res})
+            print(
+                f"[{args.model} | seed={seed} | fold {fold.test_subject}] "
+                f"F1_ME={res['f1_me']:.4f} UF1={res['uf1']:.4f} UAR={res['uar']:.4f}",
+                flush=True,
+            )
         per_fold_all[seed] = fold_metrics
 
         keys = [k for k in fold_metrics[0].keys() if k != "subject"]
