@@ -46,10 +46,17 @@ def main() -> None:
 
     seed_summaries: list[dict[str, float]] = []
     per_fold_all: dict[int, list[dict[str, float]]] = {}
+    partial_path = args.out_json.with_suffix(".partial.json")
+    if partial_path.exists():
+        saved = json.loads(partial_path.read_text(encoding="utf-8"))
+        per_fold_all = {int(k): v for k, v in saved.get("per_fold", {}).items()}
 
     for seed in args.seeds:
-        fold_metrics: list[dict[str, float]] = []
+        fold_metrics: list[dict[str, float]] = list(per_fold_all.get(seed, []))
+        done_subs = {str(f["subject"]) for f in fold_metrics}
         for fold in folds:
+            if fold.test_subject in done_subs:
+                continue
             res = run_loso_fold(
                 fold=fold,
                 cache_path=args.cache,
@@ -62,6 +69,9 @@ def main() -> None:
                 device=device,
             )
             fold_metrics.append({"subject": fold.test_subject, **res})
+            per_fold_all[seed] = fold_metrics
+            partial_path.parent.mkdir(parents=True, exist_ok=True)
+            partial_path.write_text(json.dumps({"per_fold": per_fold_all}, indent=2), encoding="utf-8")
             print(
                 f"[{args.model} | seed={seed} | fold {fold.test_subject}] "
                 f"F1_ME={res['f1_me']:.4f} UF1={res['uf1']:.4f} UAR={res['uar']:.4f}",
