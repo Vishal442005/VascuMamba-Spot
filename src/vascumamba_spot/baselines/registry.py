@@ -72,7 +72,7 @@ class STSTNetLite(nn.Module):
             nn.Linear(64, num_classes),
         )
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         xt = x_kin.transpose(1, 2)
         f = torch.cat(
             [F.relu(self.stream_a(xt)), F.relu(self.stream_b(xt)), F.relu(self.stream_c(xt))],
@@ -100,7 +100,7 @@ class MultiScaleTemporalSpotter(nn.Module):
         self.boundary_head = nn.Linear(d_model, 2)
         self.cls_head = nn.Linear(d_model, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         h = F.gelu(self.stem(x_kin.transpose(1, 2)))
         for blk in self.blocks:
             h = h + F.gelu(blk(h))
@@ -126,7 +126,7 @@ class OFFApexNetLite(nn.Module):
         self.branch_v = nn.Sequential(nn.Conv1d(d_kin_in - half, 32, 3, padding=1), nn.ReLU())
         self.fc = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, num_classes))
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         half = x_kin.shape[-1] // 2
         fu = self.branch_u(x_kin[..., :half].transpose(1, 2)).mean(dim=-1)
         fv = self.branch_v(x_kin[..., half:].transpose(1, 2)).mean(dim=-1)
@@ -142,7 +142,7 @@ class FeatRefNetLite(nn.Module):
         self.se = nn.Sequential(nn.Linear(96, 24), nn.ReLU(), nn.Linear(24, 96), nn.Sigmoid())
         self.cls = nn.Linear(96, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         h = F.gelu(self.proj(x_kin.transpose(1, 2))).mean(dim=-1)
         refined = h * self.se(h)
         return {"clip_cls_logits": self.cls(refined)}
@@ -160,7 +160,7 @@ class DiffMESpotLite(nn.Module):
         self.boundary_head = nn.Linear(d_model, 2)
         self.cls_head = nn.Linear(d_model, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         h = F.gelu(self.stem(x_kin.transpose(1, 2))).transpose(1, 2)
         apex_logits = self.apex_head(h).squeeze(-1)
         bounds = F.softplus(self.boundary_head(h))
@@ -187,7 +187,7 @@ class HandcraftedDescriptorBaseline(nn.Module):
         self.bi_weighted = bi_weighted
         self.head = nn.Linear(d_kin_in, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         if self.bi_weighted:
             # Bi-WOOF style weighting emphasizing peak-energy frames
             energy = x_kin.abs().mean(dim=-1, keepdim=True)
@@ -210,7 +210,7 @@ class SLViTLite(nn.Module):
         self.encoder = nn.TransformerEncoder(enc, num_layers=3)
         self.cls = nn.Linear(d_model, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         xt = x_kin.transpose(1, 2)
         if xt.shape[-1] < 4:
             xt = F.pad(xt, (0, 4 - xt.shape[-1]))
@@ -234,7 +234,7 @@ class SpotFormerLite(nn.Module):
         self.boundary_head = nn.Linear(d_model, 2)
         self.cls_head = nn.Linear(d_model, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         xt = x_kin.transpose(1, 2)
         h = F.gelu(torch.cat([self.local_k3(xt), self.local_k7(xt)], dim=1)).transpose(1, 2)
         h = self.encoder(h)
@@ -263,7 +263,7 @@ class HTNetLite(nn.Module):
         self.boundary_head = nn.Linear(d_model, 2)
         self.cls_head = nn.Linear(d_model, num_classes)
 
-    def forward(self, x_kin: torch.Tensor, **_: Any) -> dict[str, torch.Tensor]:
+    def forward(self, x_kin: torch.Tensor, x_phys: torch.Tensor | None = None, **_: Any) -> dict[str, torch.Tensor]:
         xt = F.gelu(self.stem(x_kin.transpose(1, 2)))
         h_hier = F.gelu(self.fine_block(xt) + self.coarse_block(xt)).transpose(1, 2)
         h_attn, _ = self.attn_pool(h_hier, h_hier, h_hier, need_weights=False)
