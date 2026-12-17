@@ -137,40 +137,75 @@ def main() -> None:
             for row in range(3):
                 axes[row, col].axvspan(w0, w1, color=span_col, alpha=0.16, label="GT ME" if row == 0 else None)
 
-        axes[0, col].plot(t, d["strain"], color="#0072B2", lw=1.0, label="Mean |Strain|")
+        axes[0, col].plot(t, d["strain"], color="#0072B2", lw=1.0, zorder=2, label="Mean |Strain|")
+        s_min, s_max = float(d["strain"].min()), float(d["strain"].max())
+        s_span = max(s_max - s_min, 1e-6)
+        axes[0, col].set_ylim(s_min - 0.05 * s_span, s_max + 0.42 * s_span)
+
         ax2 = axes[0, col].twinx()
-        ax2.plot(t, d["rppg_clean"], color="#CC79A7", lw=0.9, alpha=0.85, label="MNC-rPPG")
+        ax2.plot(t, d["rppg_clean"], color="#CC79A7", lw=0.85, alpha=0.82, zorder=1, label="MNC-rPPG")
+        r_min, r_max = float(d["rppg_clean"].min()), float(d["rppg_clean"].max())
+        r_span = max(r_max - r_min, 1e-6)
+        ax2.set_ylim(r_min - 0.05 * r_span, r_max + 0.45 * r_span)
         ax2.tick_params(axis="y", labelsize=6, colors="#CC79A7")
         axes[0, col].set_title(title, fontsize=8.2)
         if col == 0:
             axes[0, col].set_ylabel("Strain / rPPG")
-            axes[0, col].legend(loc="upper left", fontsize=6.5, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+            h1, l1 = axes[0, col].get_legend_handles_labels()
+            h2, l2 = ax2.get_legend_handles_labels()
+            leg0 = ax2.legend(
+                h1 + h2,
+                l1 + l2,
+                loc="upper left",
+                ncol=2,
+                fontsize=6.2,
+                frameon=True,
+                facecolor="white",
+                framealpha=0.96,
+                edgecolor="#CCCCCC",
+                handlelength=1.2,
+                columnspacing=0.8,
+            )
+            leg0.set_zorder(30)
 
-        axes[1, col].plot(t, d["gate"], color="#009E73", lw=1.2)
+        axes[1, col].plot(t, d["gate"], color="#009E73", lw=1.2, zorder=3)
         axes[1, col].set_ylim(-0.02, 1.02)
         if col == 0:
             axes[1, col].set_ylabel(r"Gate $g_t^{\mathrm{eff}}$")
 
-        axes[2, col].plot(t, d["p_kin"], color="#D55E00", ls="--", lw=1.1, label="Kinematic-Only")
-        axes[2, col].plot(t, d["p_vascu"], color="#000000", lw=1.3, label="VascuMamba-Spot")
-        axes[2, col].set_ylim(-0.02, max(0.35, float(max(d["p_kin"].max(), d["p_vascu"].max())) * 1.15))
+        axes[2, col].plot(t, d["p_kin"], color="#D55E00", ls="--", lw=1.1, zorder=2, label="Kinematic-Only")
+        axes[2, col].plot(t, d["p_vascu"], color="#000000", lw=1.3, zorder=3, label="VascuMamba-Spot")
+        axes[2, col].set_ylim(-0.02, max(0.35, float(max(d["p_kin"].max(), d["p_vascu"].max())) * 1.28))
         axes[2, col].set_xlabel("Time (s)")
         if col == 0:
             axes[2, col].set_ylabel(r"Apex $\hat{p}_t$")
-            axes[2, col].legend(loc="upper left", fontsize=6.5, frameon=True, facecolor="white", framealpha=0.88, edgecolor="none")
+            leg2 = axes[2, col].legend(
+                loc="upper left",
+                fontsize=6.3,
+                frameon=True,
+                facecolor="white",
+                framealpha=0.96,
+                edgecolor="#CCCCCC",
+            )
+            leg2.set_zorder(30)
 
-        # Optional consented Subject 01 apex thumbnail on panel (a)
+        # Consented Subject 01 apex thumbnail placed on top twin axes layer so no curve overlaps it
         if zoom_me and rec.annotations:
             vdir = Path(rec.video_path)
             imgs = sorted(p for p in vdir.iterdir() if p.suffix.lower() in {".jpg", ".png", ".bmp"})
             ap_idx = min(len(imgs) - 1, rec.annotations[0].apex)
             if imgs:
                 im = cv2.cvtColor(cv2.imread(str(imgs[ap_idx])), cv2.COLOR_BGR2RGB)
-                ins = axes[0, 0].inset_axes([0.76, 0.42, 0.22, 0.54])
+                ins = ax2.inset_axes([0.76, 0.45, 0.22, 0.51], zorder=40)
                 ins.imshow(im)
                 ins.set_xticks([])
                 ins.set_yticks([])
-                ins.set_title("s01 apex", fontsize=6, pad=1)
+                ins.set_facecolor("white")
+                for sp in ins.spines.values():
+                    sp.set_edgecolor("#222222")
+                    sp.set_linewidth(0.8)
+                t_ins = ins.set_title("s01 apex", fontsize=6.2, fontweight="bold", pad=2, bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.92))
+                t_ins.set_zorder(45)
 
     args.out_fig.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out_fig)

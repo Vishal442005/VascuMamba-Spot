@@ -267,6 +267,14 @@ def main() -> None:
         fw2.savefig(args.out_granular_dir / "fig_w2_flow_grid.pdf", bbox_inches="tight", dpi=300)
         plt.close(fw2)
 
+        # w12: Joined 4-panel Pixel Extraction Pipeline (Landmarks + ROI Masks + Optical Flow + 8x8 Grid)
+        fw12, aw12 = plt.subplots(2, 2, figsize=(9.2, 7.2), constrained_layout=True)
+        _draw_step1_panels([aw12[0, 0], aw12[0, 1], aw12[1, 0], aw12[1, 1]], grid_fontsize=8.2)
+        for text_obj in aw12[1, 1].texts:
+            text_obj.set_fontweight("bold")
+        fw12.savefig(args.out_granular_dir / "fig_w12_pixel_pipeline.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw12)
+
         # w3: Horizontal & Vertical Strain Rates
         fw3, aw3 = plt.subplots(1, 2, figsize=(9.0, 3.8), constrained_layout=True)
         for col, (ch_idx, title) in enumerate(
