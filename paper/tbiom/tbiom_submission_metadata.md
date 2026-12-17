@@ -3,7 +3,7 @@
 1. **Journal:** IEEE Transactions on Biometrics, Behavior, and Identity Science (T-BIOM)
 2. **Article Type:** Regular Paper (Double-column `IEEEtran`, $\le 10$ pages to avoid Mandatory Overlength Page Charges; Target publishing option: Traditional Subscription \$0 APC).
 3. **Manuscript Title:**
-   `VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition`
+   `VascuMamba-Spot: Continuous Selective State-Space Modeling For Micro-Expression Spotting and Recognition`
 4. **Author & Affiliation:**
    - **Vishal Chandel** (Corresponding Author) — Department of Electronics / Engineering, Jawaharlal Nehru Government Engineering College (JNGEC), Sundernagar, Himachal Pradesh 175018, India (`chandelvishal445@gmail.com`).
 5. **IEEE Keywords (Index Terms):**
