@@ -48,6 +48,12 @@ def main() -> None:
         default=None,
         help="Optional directory to write 3 focused step-by-step figures instead of a single combined plot.",
     )
+    parser.add_argument(
+        "--out-granular-dir",
+        type=Path,
+        default=None,
+        help="Optional directory to write 6 ultra-clear 1- or 2-panel figures for maximum legibility.",
+    )
     args = parser.parse_args()
 
     torch.set_num_threads(2)
@@ -190,6 +196,149 @@ def main() -> None:
         ax_right.set_xlabel("Frame Index (100 fps)")
         ax_right.set_ylabel("Standardized Magnitude (z)")
         ax_right.legend(loc="upper right", ncol=2, fontsize=leg_fs, frameon=False)
+
+    if args.out_granular_dir is not None:
+        args.out_granular_dir.mkdir(parents=True, exist_ok=True)
+        plt.rcParams.update(
+            {
+                "font.family": "serif",
+                "font.size": 10,
+                "axes.titlesize": 10.5,
+                "axes.labelsize": 10,
+            }
+        )
+
+        # w1: Input landmarks + Canonical ROI masks (2 large panels)
+        fw1, aw1 = plt.subplots(1, 2, figsize=(8.8, 3.9), constrained_layout=True)
+        img_lm = raw_frames[apex_local].copy()
+        for pt in landmarks[apex_local][::2]:
+            cv2.circle(img_lm, (int(round(pt[0])), int(round(pt[1]))), 2, (0, 235, 120), -1)
+        aw1[0].imshow(img_lm)
+        aw1[0].set_title(
+            "(a) Input Frame $t{=}364$ + 478 Landmarks\n"
+            + f"Affine Scale $s={np.hypot(warp_mat[0,0], warp_mat[0,1]):.2f}$"
+        )
+        aw1[0].axis("off")
+
+        roi_vis = aligned[apex_local].astype(np.float32).copy()
+        kin_u = np.any(np.stack(list(kin_masks.values()), axis=0) > 0, axis=0)
+        vasc_u = np.any(np.stack(list(vasc_masks.values()), axis=0) > 0, axis=0)
+        roi_vis[kin_u] = 0.62 * roi_vis[kin_u] + 0.38 * np.array([20, 130, 240])
+        roi_vis[vasc_u] = 0.58 * roi_vis[vasc_u] + 0.42 * np.array([220, 35, 150])
+        aw1[1].imshow(np.clip(roi_vis, 0, 255).astype(np.uint8))
+        aw1[1].set_title("(b) Stabilized $256{\\times}256$ + Pixel Masks\nBlue: 12 AU Kin | Pink: 7 Vasc (No Eyelids)")
+        aw1[1].axis("off")
+        fw1.savefig(args.out_granular_dir / "fig_w1_landmarks_masks.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw1)
+
+        # w2: Dense Optical Flow + Large 8x8 Eyebrow Pixel Grid
+        fw2, aw2 = plt.subplots(1, 2, figsize=(9.2, 4.0), constrained_layout=True)
+        y0, y1, x0, x1 = 45, 165, 50, 206
+        aw2[0].imshow(aligned[apex_local, y0:y1, x0:x1])
+        step = 8
+        yy, xx = np.mgrid[y0:y1:step, x0:x1:step]
+        uu = flow_disp_curr[y0:y1:step, x0:x1:step, 0]
+        vv = flow_disp_curr[y0:y1:step, x0:x1:step, 1]
+        aw2[0].quiver(xx - x0, yy - y0, uu, -vv, color="#00FFAA", scale=5.5, width=0.005)
+        aw2[0].set_title("(a) Dense Farneback Optical Flow $(u,v)$\nStride $k{=}2$ ($\\Delta t{=}20\\text{ ms}$ @ $100\\text{ fps}$)")
+        aw2[0].axis("off")
+
+        zy, zx = 88, 92
+        patch_gray = g_curr[zy : zy + 8, zx : zx + 8]
+        patch_fro = strain_tensor[zy : zy + 8, zx : zx + 8, 3]
+        aw2[1].imshow(patch_fro, cmap="inferno")
+        f_thresh = 0.65 * float(patch_fro.max())
+        for r in range(8):
+            for c in range(8):
+                txt_col = "black" if patch_fro[r, c] > f_thresh else "white"
+                aw2[1].text(
+                    c,
+                    r,
+                    f"{patch_gray[r, c]}\n{patch_fro[r, c]:.1f}",
+                    ha="center",
+                    va="center",
+                    fontsize=9.2,
+                    fontweight="bold",
+                    color=txt_col,
+                )
+        aw2[1].set_title("(b) $8{\\times}8$ Brow Pixel Grid\nTop: Gray $I(x,y)$ | Bot: $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
+        aw2[1].set_xticks([])
+        aw2[1].set_yticks([])
+        fw2.savefig(args.out_granular_dir / "fig_w2_flow_grid.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw2)
+
+        # w3: Horizontal & Vertical Strain Rates
+        fw3, aw3 = plt.subplots(1, 2, figsize=(9.0, 3.8), constrained_layout=True)
+        for col, (ch_idx, title) in enumerate(
+            [
+                (0, "(a) Horizontal Strain Rate $\\dot{\\varepsilon}_{xx}=\\partial \\dot{u}/\\partial x$"),
+                (1, "(b) Vertical Strain Rate $\\dot{\\varepsilon}_{yy}=\\partial \\dot{v}/\\partial y$"),
+            ]
+        ):
+            arr = strain_tensor[:, :, ch_idx]
+            lim = max(float(np.percentile(np.abs(arr), 98.5)), 1e-2)
+            im = aw3[col].imshow(arr, cmap="coolwarm", vmin=-lim, vmax=lim)
+            fw3.colorbar(im, ax=aw3[col], fraction=0.046, pad=0.03)
+            aw3[col].set_title(title)
+            aw3[col].axis("off")
+        fw3.savefig(args.out_granular_dir / "fig_w3_strain_normal.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw3)
+
+        # w4: Shear Strain Rate & Frobenius Strain Norm
+        fw4, aw4 = plt.subplots(1, 2, figsize=(9.0, 3.8), constrained_layout=True)
+        arr_xy = strain_tensor[:, :, 2]
+        lim_xy = max(float(np.percentile(np.abs(arr_xy), 98.5)), 1e-2)
+        im_xy = aw4[0].imshow(arr_xy, cmap="coolwarm", vmin=-lim_xy, vmax=lim_xy)
+        fw4.colorbar(im_xy, ax=aw4[0], fraction=0.046, pad=0.03)
+        aw4[0].set_title("(a) Shear Strain Rate $\\dot{\\varepsilon}_{xy}=\\frac{1}{2}(\\partial \\dot{u}/\\partial y + \\partial \\dot{v}/\\partial x)$")
+        aw4[0].axis("off")
+
+        arr_fro = strain_tensor[:, :, 3]
+        vmax_fro = max(float(np.percentile(arr_fro, 99.0)), 1e-2)
+        im_fro = aw4[1].imshow(arr_fro, cmap="inferno", vmin=0.0, vmax=vmax_fro)
+        fw4.colorbar(im_fro, ax=aw4[1], fraction=0.046, pad=0.03)
+        aw4[1].set_title("(b) Frobenius Strain Norm $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
+        aw4[1].axis("off")
+        fw4.savefig(args.out_granular_dir / "fig_w4_strain_shear_norm.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw4)
+
+        # w5: Single wide POS figure (readable in 1 column!)
+        frames_x = np.arange(win_start, win_end)
+        fw5, axw5 = plt.subplots(1, 1, figsize=(6.8, 3.0), constrained_layout=True)
+        axw5.axvspan(onset, offset, color="#009E73", alpha=0.15, label="GT Surprise ME [348..380]")
+        for ch, lbl, col in [(0, "R mean", "#D55E00"), (1, "G mean", "#009E73"), (2, "B mean", "#0072B2")]:
+            norm_c = rgb_ts[:, ch] / max(rgb_ts[:, ch].mean(), 1e-6) - 1.0
+            axw5.plot(frames_x, norm_c * 100.0, lw=1.1, alpha=0.78, color=col, label=f"$\\tilde{{c}}_{lbl[0]}$ (%)")
+        axw5.plot(frames_x, pos_bp / max(np.std(pos_bp), 1e-6), lw=1.8, color="#882255", label="POS Bandpass BVP (z)")
+        axw5.axvline(apex, color="#000000", ls="--", lw=1.2)
+        y_lo, y_hi = axw5.get_ylim()
+        axw5.set_ylim(y_lo, y_hi * 1.25)
+        axw5.set_title(f"Real Vascular ROI ({cheek_key}) Normalized Pixels $\\to$ POS BVP")
+        axw5.set_xlabel("Frame Index (100 fps)")
+        axw5.set_ylabel("Norm. Amplitude")
+        axw5.legend(loc="upper right", ncol=3, fontsize=8.0, frameon=False)
+        fw5.savefig(args.out_granular_dir / "fig_w5_pos_signal.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw5)
+
+        # w6: Single wide Dual-Stream Bi-Mamba Input figure
+        fw6, axw6 = plt.subplots(1, 1, figsize=(6.8, 3.0), constrained_layout=True)
+        axw6.axvspan(onset, offset, color="#009E73", alpha=0.15, label="GT ME [348..380]")
+        kin_z = (x_kin.mean(axis=1) - x_kin.mean(axis=1).mean()) / max(x_kin.mean(axis=1).std(), 1e-6)
+        phys_z = (x_phys[:, 1:28:4].mean(axis=1) - x_phys[:, 1:28:4].mean()) / max(x_phys[:, 1:28:4].std(), 1e-6)
+        axw6.plot(frames_x, kin_z, color="#0072B2", lw=1.4, label="12-AU Cauchy Strain $X_{\\mathrm{kin}}$ (z)")
+        axw6.plot(frames_x, phys_z, color="#CC79A7", lw=1.5, label="7-ROI Pulse Envelope $X_{\\mathrm{phys}}$ (z)")
+        axw6.axvline(apex, color="#000000", ls="--", lw=1.2, label="Apex Frame 364")
+        yj_lo, yj_hi = axw6.get_ylim()
+        axw6.set_ylim(yj_lo, yj_hi * 1.22)
+        axw6.set_title("Pooled Dual-Stream Tensors Driving Autonomic Bi-Mamba SSM")
+        axw6.set_xlabel("Frame Index (100 fps)")
+        axw6.set_ylabel("Standardized Magnitude (z)")
+        axw6.legend(loc="upper right", ncol=2, fontsize=8.0, frameon=False)
+        fw6.savefig(args.out_granular_dir / "fig_w6_dual_ssm.pdf", bbox_inches="tight", dpi=300)
+        plt.close(fw6)
+
+        print(f"Saved 6 granular ultra-clear pixel figures -> {args.out_granular_dir}")
+        return
 
     plt.rcParams.update(
         {
