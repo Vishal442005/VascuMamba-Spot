@@ -31,14 +31,14 @@ This manuscript fits squarely within the core scope of \textit{IEEE T-BIOM}---sp
 Our key contributions include:
 \begin{enumerate}
   \item \textbf{Multiplicative Neuro-Vascular Selective SSM:} A bidirectional $O(T)$ Mamba encoder driven by a fused Triton GPU kernel where 7-ROI motion-debiased rPPG arousal (cleaned via a learned Motion-Orthogonal Noise Cancellation module, $\mathrm{MNCFilter}$) multiplicatively scales continuous physical-time Zero-Order Hold (ZOH) steps ($\Delta_t^{\mathrm{kin}}$) and input projections ($B_t^{\mathrm{kin}}$) over 12-AU Cauchy optical strain tensors.
-  \item \textbf{Formal Physiological \& Spectral-Invariance Bounds:} We prove exponential blink suppression under bounded duration and gate floor $g_{\min}>0$, first-order melanin/illumination invariance, and $O(1/f_s)$ continuous-time ZOH discretization invariance across heterogeneous sensors ($25$--$200\text{ fps}$), complemented by a calibrated monochrome/NIR fallback ($g_{\min}^{\mathrm{mono}}=0.50$).
+  \item \textbf{Formal Physiological \& Spectral-Invariance Theorems:} In Theorems~1--4 and Proposition~1 (verified via deterministic unit tests and numerical verification scripts), we prove Hurwitz BIBO stability, frame-rate-invariant exponential blink suppression with non-vanishing gradient flow ($g_{\min}>0$), $\mathrm{MNCFilter}$ subspace SNR conditions, $O(1/f_s)$ inhomogeneous Duhamel cross-FPS trajectory convergence, and second-order dichromatic POS bounds alongside a monochrome/NIR floor ($g_{\min}^{\mathrm{mono}}=0.50$).
   \item \textbf{Comprehensive Subject-Disjoint SMIC-E \& Stress Audits:} Under strictly subject-disjoint Leave-One-Subject-Out (LOSO) evaluation across all four SMIC-E regimes (\texttt{SMIC-E-long}, \texttt{SMIC-E-HS}, \texttt{SMIC-E-VIS}, \texttt{SMIC-E-NIR}), sixteen comparative baselines, ten ablations with Holm--Bonferroni Wilcoxon tests, subject-disjoint cross-spectral/cross-FPS transfer (\texttt{VIS}$\leftrightarrow$\texttt{NIR}, \texttt{HS}$\to$\texttt{VIS}), physiological noise stress curves, and per-subject parity audits, VascuMamba-Spot establishes consistent advantages in spotting accuracy, calibration ($\mathrm{ECE}$), and false-positive suppression.
 \end{enumerate}
 
 \textbf{Confirmations \& Ethics Statement:}
 \begin{itemize}
   \item This manuscript is original, unpublished elsewhere, and not under review by any other journal or conference.
-  \item Experiments strictly adhere to the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles; visual pixel-level walkthrough figures show only consented Subject~01 without personal identifiers, and raw dataset frames are never redistributed.
+  \item This study performs retrospective secondary evaluation of the participant-consented University of Oulu SMIC-E benchmark under signed License Agreement (v.25.02.2022) and EU GDPR requirements; no new human recordings were collected, visual walkthrough figures show only consented Subject~01 without personal identifiers, and raw dataset frames are never redistributed.
   \item All source code, deterministic training/evaluation scripts, unit tests, and automated LaTeX table builders are publicly archived at \url{https://github.com/Vishal442005/VascuMamba-Spot}.
 \end{itemize}
 

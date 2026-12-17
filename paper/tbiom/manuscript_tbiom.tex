@@ -138,8 +138,9 @@ forming $p_r(t)=S_{1,r}(t)+(\sigma(S_{1,r})/\sigma(S_{2,r}))S_{2,r}(t)$, bandpas
 \subsection{Multiplicative Autonomic-Gated Bi-Mamba}
 Continuous-time Hurwitz stability is guaranteed via $A=-\mu I-\exp(A_{\log})\preceq -\mu I$ ($\mu>0$). After dual 1D temporal stems ($\mathrm{LayerNorm}(\mathrm{Conv1D})$), the autonomic gate computes $g_t^{\mathrm{aut}}=\sigma(W_g h_t^{\mathrm{phys}}+b_g)$ and enforces the monochrome fallback floor:
 \begin{equation}
-g_t^{\mathrm{eff}} = m_{\mathrm{rgb}}\,g_t^{\mathrm{aut}} + (1-m_{\mathrm{rgb}})\max(g_t^{\mathrm{aut}},\, g_{\min}^{\mathrm{mono}}), \quad g_{\min}^{\mathrm{mono}}=0.50.
+g_t^{\mathrm{eff}} = m_{\mathrm{rgb}}\,g_t^{\mathrm{aut}} + (1-m_{\mathrm{rgb}})\max(g_t^{\mathrm{aut}},\, g_{\min}^{\mathrm{mono}}),
 \end{equation}
+with monochrome fallback floor $g_{\min}^{\mathrm{mono}}=0.50$.
 This gate multiplicatively scales both clamped physical ZOH step sizes ($\gamma_f := \mathrm{clip}(\Delta t_f / 0.02, 0.1, 4.0)$ with $\Delta t_f = 1/f_s$) and input projections:
 \begin{equation}
 \begin{aligned}
@@ -198,6 +199,8 @@ We enforce strictly subject-disjoint Leave-One-Subject-Out (LOSO) evaluation pro
   \item \textbf{SMIC-E-NIR}~\cite{li2018smice}: 71 paired near-infrared sequences ($25\text{ fps}$ NIR monochrome, $m_{\mathrm{rgb}}=0$, 8 subjects).
 \end{itemize}
 Every baseline receives identical pre-extracted ROI tensors under unified 3-class evaluation (\texttt{positive}, \texttt{negative}, \texttt{surprise}), reporting MEGC spotting $\mathrm{F1}_{\mathrm{ME}}$ ($\mathrm{IoU}\ge 0.5$), Spot-then-Recognize $\mathrm{STR\text{-}F1}$, false positives per fold ($\mathrm{FP}_{\mathrm{ME}}$), Unweighted F1 ($\mathrm{UF1}$), Unweighted Average Recall ($\mathrm{UAR}$), and Expected Calibration Error ($\mathrm{ECE}$). Cross-spectral and cross-FPS evaluations hold out the target test subject from \emph{both} source training and target evaluation splits to guarantee zero identity leakage. All tables and charts are compiled programmatically from saved JSON results.
+
+\noindent\textbf{Reproducibility Protocol:} Models train deterministically (seed~42) via AdamW ($\text{lr}=3\times 10^{-4}$, weight decay $10^{-2}$, gradient clipping $1.0$, batch size $4$) for $12$ epochs on VIS/NIR and comparative baselines, using modality dropout ($p_{\mathrm{kin}}=0.15, p_{\mathrm{phys}}=0.25$) and composite loss weights ($\lambda_{\mathrm{apex}}=1.0, \lambda_{\mathrm{iou}}=1.5, \lambda_{\mathrm{nce}}=0.5, \lambda_{\mathrm{cls}}=1.0, \lambda_{\mathrm{distill}}=0.5$, focal $\gamma=2.0$) with fold-specific effective class weights ($\beta=0.99$) computed strictly within training folds. Primary comparison models use $d_{\mathrm{model}}=128, d_{\mathrm{state}}=16, L=3$ layers ($L=4$ for Table~\ref{tab:tbiom_abl} ablations).
 
 \section{Results and Biometric Analysis}
 
@@ -302,11 +305,17 @@ Table~\ref{tab:tbiom_comp} and Fig.~\ref{fig:scaling_real} benchmark parameter c
 \end{figure}
 
 \section{Limitations, Ethics, and Conclusion}
-\textbf{Limitations \& Responsible Biometrics:} Standalone camera POS SNR remains modest under high-speed indoor illumination ($+0.05$ to $+0.80\text{ dB}$ on SMIC-E), and SMIC lacks contact ECG/BIOPAC recordings so teacher distillation remains optional when synchronous wearables exist. Further validation on multi-ethnic high-frame-rate datasets (e.g., CAS(ME)$^3$~\cite{li2022casme3}, SAMM-LV) is planned upon academic license approval. All experiments conform strictly to the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles, depicting only consented Subject~01 without identifiers, and affective ME tools should be restricted to consented clinical or interactive interfaces.
+\textbf{Limitations \& Responsible Biometrics:} Standalone camera POS SNR remains modest under high-speed indoor illumination ($+0.05$ to $+0.80\text{ dB}$ on SMIC-E), and SMIC lacks contact ECG/BIOPAC recordings so teacher distillation remains optional when synchronous wearables exist. Further validation on multi-ethnic high-frame-rate datasets (e.g., CAS(ME)$^3$~\cite{li2022casme3}, SAMM-LV) is planned upon academic license approval. Affective micro-expression tools should be restricted to consented clinical or human--computer interaction interfaces rather than coercive surveillance.
 
-\textbf{Conclusion:} We introduced VascuMamba-Spot, an $O(T)$ neuro-vascular selective state-space model coupling 12-AU optical strain with motion-debiased 7-ROI rPPG via multiplicative autonomic gating. Supported by formal blink-suppression, melanin-invariance, and cross-FPS bounds alongside rigorous SMIC-E LOSO, cross-spectral transfer, and mechanistic audits, VascuMamba-Spot establishes a grounded multimodal foundation for behavioral facial biometrics.
+\textbf{Human Subjects, Data Availability \& SMIC Compliance:} No new human recordings were acquired for this study; all experiments perform retrospective secondary evaluation of the participant-consented University of Oulu SMIC-E benchmark under signed License Agreement (v.25.02.2022) and EU GDPR safeguards. To preserve participant privacy and EULA terms, raw video frames and derived biometric feature caches are not redistributed and may be obtained directly from CMVS, University of Oulu upon academic license approval, while all source code, deterministic split scripts, unit tests, and automated LaTeX table/figure builders are archived publicly at \url{https://github.com/Vishal442005/VascuMamba-Spot}. Visual figures display only consented Subject~01 without identifiers.
+
+\textbf{Conclusion:} We introduced VascuMamba-Spot, an $O(T)$ neuro-vascular selective state-space model coupling 12-AU optical strain with motion-debiased 7-ROI rPPG via multiplicative autonomic gating. Supported by formal blink-suppression, melanin-invariance, cross-FPS Duhamel bounds, rigorous SMIC-E LOSO benchmarks, cross-spectral transfer, and mechanistic audits, VascuMamba-Spot establishes a grounded multimodal foundation for behavioral facial biometrics.
 
 \bibliographystyle{IEEEtran}
 \bibliography{../references}
+
+\begin{IEEEbiographynophoto}{Vishal Chandel}
+is affiliated with Jawaharlal Nehru Government Engineering College (JNGEC), Sundernagar, Himachal Pradesh, India. His research interests span behavioral biometrics, spontaneous micro-expression spotting, contactless remote photoplethysmography, and continuous-time state-space sequence modeling.
+\end{IEEEbiographynophoto}
 
 \end{document}
