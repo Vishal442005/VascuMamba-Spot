@@ -174,3 +174,74 @@ def test_parse_smic_sensor_isolation(tmp_path: Path) -> None:
     nir_recs = parse_smic(tmp_path, sensor="nir")
     assert len(vis_recs) == 1 and "VIS_long" in vis_recs[0].video_path and vis_recs[0].num_frames == 5
     assert len(nir_recs) == 1 and "NIR_long" in nir_recs[0].video_path and nir_recs[0].num_frames == 5
+
+
+def test_parse_meview_and_3cls_canonicalization(tmp_path: Path) -> None:
+    """Verify parse_meview parses refined MEVIEW_v2 intervals, distractors, and 3-class labels."""
+    import cv2
+    import pandas as pd
+
+    from vascumamba_spot.data.cache_dataset import CachedFeatureDataset
+    from vascumamba_spot.data.parsers import parse_meview
+
+    cuts = tmp_path / "me_cuts/me-cuts/cuts"
+    cuts.mkdir(parents=True)
+    for fname in ("sub01-1.mp4", "sub02-1.mp4", "sub02-2.mp4"):
+        writer = cv2.VideoWriter(str(cuts / fname), cv2.VideoWriter_fourcc(*"mp4v"), 30.0, (32, 32))
+        for _ in range(30):
+            writer.write(np.zeros((32, 32, 3), dtype=np.uint8))
+        writer.release()
+
+    pd.DataFrame(
+        [
+            {"Subject": 1, "ID": 1, "StartFrame": 10, "EndFrame": 20, "Emotion": "contempt", "Note": np.nan},
+            {"Subject": 2, "ID": 1, "StartFrame": 5, "EndFrame": 15, "Emotion": "happy", "Note": np.nan},
+            {
+                "Subject": 2,
+                "ID": 2,
+                "StartFrame": 3,
+                "EndFrame": 25,
+                "Emotion": np.nan,
+                "Note": "smile, but not a microexpression",
+            },
+        ]
+    ).to_excel(tmp_path / "me_cuts/me-cuts/Micros_dataset.xls", index=False)
+
+    # Emulate MEVIEW_v2 two-row header format (top banner row + named columns on row 1)
+    pd.DataFrame(
+        [
+            {
+                "Subject": 1,
+                "ID": 1,
+                "Onset": 10,
+                "Offset": 20,
+                "Onset.3": 8,
+                "Offset.3": 18,
+                "Emotion": "contempt",
+            },
+            {
+                "Subject": 2,
+                "ID": 1,
+                "Onset": 5,
+                "Offset": 15,
+                "Onset.3": 6,
+                "Offset.3": 16,
+                "Emotion": "happy",
+            },
+        ]
+    ).to_excel(tmp_path / "MEVIEW_v2.xlsx", index=False, startrow=1)
+
+    recs = parse_meview(tmp_path)
+    assert len(recs) == 3
+    assert recs[0].annotations[0].onset == 7 and recs[0].annotations[0].offset == 17
+    assert recs[0].annotations[0].emotion_3cls == "negative"
+    assert recs[2].annotations == ()
+
+    cache_path = tmp_path / "mv.h5"
+    for r in recs:
+        write_feature_cache(
+            cache_path, r.video_id, np.zeros((30, 144), np.float32), np.zeros((30, 36), np.float32), 30.0, True
+        )
+    ds = CachedFeatureDataset(recs, cache_path, emotion_scheme="3cls")
+    assert ds[0]["annotations"][0][3] == 0  # contempt -> negative (0)
+    assert ds[1]["annotations"][0][3] == 1  # happy -> positive (1)

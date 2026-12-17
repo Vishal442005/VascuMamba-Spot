@@ -101,7 +101,9 @@ To keep the main manuscript concise under IEEE T-BIOM page limits while providin
 Table~\ref{tab:tbiom_supp_folds} reports per-subject held-out LOSO metrics of VascuMamba-Spot across SMIC-E-VIS (8 subjects), SMIC-E-NIR (8 subjects), SMIC-E-HS (16 subjects), and SMIC-E-long (16 subjects).
 
 \section{SMIC License Agreement (v.25.02.2022) and Ethical Compliance}
-All real-video experiments strictly follow the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles. Raw facial recordings and pre-extracted feature caches are excluded from redistribution. All required citations (Li et al., FG 2013; Li et al., IEEE TAFFC 2018; Tran et al., Neurocomputing 2021) are included, and visual walkthrough panels depict only consented Subject~01 without personal identifiers.
+All real-video experiments strictly follow the University of Oulu SMIC License Agreement (v.25.02.2022), the academic MEVIEW research release (Hus\'ak et al., CVWW 2017), and EU GDPR principles. Raw facial recordings and pre-extracted feature caches are excluded from redistribution. All required citations (Li et al., FG 2013; Li et al., IEEE TAFFC 2018; Tran et al., Neurocomputing 2021; Hus\'ak et al., CVWW 2017) are included, and visual walkthrough panels depict only consented SMIC Subject~01 without personal identifiers.
+
+For MEVIEW ($26$ clips, $14$ subjects, $30.0\text{ fps}$, $22$ refined MEs plus $6$ non-ME distractor clips, Phase~I POS SNR $-7.69\text{ dB}$), within-dataset LOSO ($12$ and $35$ epochs) and zero-shot cross-dataset runs (\texttt{SMIC-VIS}$\to$\texttt{MEVIEW} and \texttt{SMIC-HS}$\to$\texttt{MEVIEW}) are summarized in Table~IV of the main manuscript and archived deterministically via \texttt{scripts/eval\_zero\_shot\_cross.py}.
 
 \begin{figure*}[t]
 \centering

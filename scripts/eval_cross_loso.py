@@ -16,7 +16,7 @@ from torch.utils.data import DataLoader
 
 from vascumamba_spot.baselines.registry import build_baseline, list_baselines
 from vascumamba_spot.data.cache_dataset import CachedFeatureDataset, collate_variable_sequences
-from vascumamba_spot.data.manifests import load_manifest
+from vascumamba_spot.data.manifests import CANONICAL_3CLS_MAP, load_manifest
 from vascumamba_spot.engine import evaluate_fold, set_deterministic_seed, train_one_epoch
 from vascumamba_spot.losses import VascuMambaCompositeLoss
 from vascumamba_spot.losses.class_balanced import compute_effective_class_weights
@@ -105,7 +105,10 @@ def main() -> None:
             counts = [0] * num_classes
             for r in train_recs:
                 for ann in r.annotations:
-                    idx = train_ds.emotion_map.get(ann.emotion_raw.strip().lower(), -1)
+                    key = ann.emotion_raw.strip().lower()
+                    if args.emotion_scheme == "3cls":
+                        key = CANONICAL_3CLS_MAP.get(key, key)
+                    idx = train_ds.emotion_map.get(key, -1)
                     if idx >= 0:
                         counts[idx] += 1
             cls_w = compute_effective_class_weights(counts)

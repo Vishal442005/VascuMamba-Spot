@@ -10,6 +10,7 @@ from vascumamba_spot.data.parsers import (
     build_composite_megc_3cls,
     parse_casme2,
     parse_casme3_unlabeled,
+    parse_meview,
     parse_mmew,
     parse_samm,
     parse_smic,
@@ -35,6 +36,7 @@ def main() -> None:
             "smic_nir",
             "smic_e_long",
             "mmew",
+            "meview",
             "megc",
         ],
     )
@@ -61,6 +63,8 @@ def main() -> None:
         records = parse_smic(args.data_root, sensor=args.dataset.split("_")[1])
     elif args.dataset == "mmew":
         records = parse_mmew(args.data_root)
+    elif args.dataset == "meview":
+        records = parse_meview(args.data_root)
     else:
         from vascumamba_spot.data.manifests import load_manifest
 

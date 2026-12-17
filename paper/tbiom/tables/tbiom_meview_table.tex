@@ -1,0 +1,15 @@
+\begin{tabular}{lcccccccc}
+\toprule
+Method & \multicolumn{2}{c}{Within-MEVIEW (14-Fold)} & \multicolumn{3}{c}{Zero-Shot $\mathrm{SMIC\text{-}VIS} \to \mathrm{MEVIEW}$} & \multicolumn{3}{c}{Zero-Shot $\mathrm{SMIC\text{-}HS} \to \mathrm{MEVIEW}$} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-9}
+ & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ \\
+\midrule
+LSSNet~\cite{yulssnet2021} & 0.000 & 0.238 & 0.128 & \textbf{0.288} & 0.410 & 0.147 & 0.147 & 0.381 \\
+HTNet~\cite{wanghtnet2024} & 0.000 & 0.171 & 0.000 & 0.100 & 0.362 & 0.048 & 0.036 & 0.190 \\
+SpotFormer~\cite{dengspotformer2024} & 0.000 & 0.226 & 0.014 & 0.021 & 0.314 & 0.000 & 0.000 & 0.238 \\
+DiffME~\cite{phamdiffme2026} & 0.000 & 0.243 & 0.000 & 0.029 & 0.333 & 0.000 & 0.000 & 0.452 \\
+Vasc.-Only Mamba & 0.000 & \textbf{0.333} & 0.000 & 0.000 & \textbf{0.429} & 0.029 & 0.029 & \textbf{0.524} \\
+Kin.-Only Mamba & \textbf{0.133} & 0.185 & 0.169 & 0.225 & 0.345 & \textbf{0.215} & \textbf{0.231} & 0.405 \\
+\textbf{VascuMamba-Spot (Ours)} & 0.000 & 0.238 & \textbf{0.173} & 0.231 & 0.310 & 0.131 & 0.131 & 0.381 \\
+\bottomrule
+\end{tabular}

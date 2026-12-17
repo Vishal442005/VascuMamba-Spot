@@ -323,6 +323,73 @@ def build_cross_loso_table(outputs_dir: Path, out_tex: Path) -> None:
     out_tex.write_text("\n".join(lines), encoding="utf-8")
 
 
+def build_meview_table(outputs_dir: Path, out_tex: Path) -> list[dict[str, Any]]:
+    vis_p = outputs_dir / "cross_loso_vis_to_meview.json"
+    hs_p = outputs_dir / "cross_loso_hs_to_meview.json"
+    vis_d = json.loads(vis_p.read_text(encoding="utf-8")) if vis_p.exists() else {}
+    hs_d = json.loads(hs_p.read_text(encoding="utf-8")) if hs_p.exists() else {}
+
+    model_order = [
+        "lssnet_tcn",
+        "htnet_lite",
+        "spotformer_lite",
+        "diffme_spot_lite",
+        "vascular_only_mamba",
+        "kinematic_only_mamba",
+        "vascumamba_base",
+    ]
+    rows: list[dict[str, Any]] = []
+    for name in model_order:
+        within = _load_loso(outputs_dir / f"meview_{name}_loso.json")
+        w_f1_all = float(within["aggregate"]["f1_all"]["mean"]) if within else 0.0
+        w_uf1 = float(within["aggregate"]["uf1"]["mean"]) if within else 0.0
+        v_m = vis_d.get(name, {}).get("mean", {})
+        h_m = hs_d.get(name, {}).get("mean", {})
+        rows.append(
+            {
+                "name": name,
+                "label": PRETTY_MULTI_NAMES.get(name, name),
+                "w_f1_all": w_f1_all,
+                "w_uf1": w_uf1,
+                "v_f1_me": float(v_m.get("f1_me", 0.0)),
+                "v_f1_all": float(v_m.get("f1_all", 0.0)),
+                "v_uf1": float(v_m.get("uf1", 0.0)),
+                "h_f1_me": float(h_m.get("f1_me", 0.0)),
+                "h_f1_all": float(h_m.get("f1_all", 0.0)),
+                "h_uf1": float(h_m.get("uf1", 0.0)),
+            }
+        )
+
+    best = {
+        k: max((r[k] for r in rows), default=0.0)
+        for k in ["w_f1_all", "w_uf1", "v_f1_me", "v_f1_all", "v_uf1", "h_f1_me", "h_f1_all", "h_uf1"]
+    }
+
+    def _b(val: float, key: str) -> str:
+        if best[key] > 0.0 and abs(val - best[key]) < 1e-4:
+            return rf"\textbf{{{val:.3f}}}"
+        return f"{val:.3f}"
+
+    lines = [
+        r"\begin{tabular}{lcccccccc}",
+        r"\toprule",
+        r"Method & \multicolumn{2}{c}{Within-MEVIEW (14-Fold)} & \multicolumn{3}{c}{Zero-Shot $\mathrm{SMIC\text{-}VIS} \to \mathrm{MEVIEW}$} & \multicolumn{3}{c}{Zero-Shot $\mathrm{SMIC\text{-}HS} \to \mathrm{MEVIEW}$} \\",
+        r"\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-9}",
+        r" & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{F1}_{\mathrm{all}}\uparrow$ & $\mathrm{UF1}\uparrow$ \\",
+        r"\midrule",
+    ]
+    for r in rows:
+        lines.append(
+            f"{r['label']} & {_b(r['w_f1_all'], 'w_f1_all')} & {_b(r['w_uf1'], 'w_uf1')} & "
+            f"{_b(r['v_f1_me'], 'v_f1_me')} & {_b(r['v_f1_all'], 'v_f1_all')} & {_b(r['v_uf1'], 'v_uf1')} & "
+            f"{_b(r['h_f1_me'], 'h_f1_me')} & {_b(r['h_f1_all'], 'h_f1_all')} & {_b(r['h_uf1'], 'h_uf1')} \\\\"
+        )
+    lines.extend([r"\bottomrule", r"\end{tabular}"])
+    out_tex.parent.mkdir(parents=True, exist_ok=True)
+    out_tex.write_text("\n".join(lines), encoding="utf-8")
+    return rows
+
+
 def build_complexity_and_parity_tables(outputs_dir: Path, tables_dir: Path) -> dict[str, Any]:
     diag_path = outputs_dir / "tbiom_diagnostics.json"
     diag: dict[str, Any] = json.loads(diag_path.read_text(encoding="utf-8")) if diag_path.exists() else {}
@@ -493,12 +560,16 @@ def main() -> None:
     nir_rows = build_multiset_nir_table(args.outputs_dir, tables_dir / "tbiom_multiset_nir.tex")
     abl_rows = build_ablation_table(args.outputs_dir, tables_dir / "tbiom_ablations.tex")
     build_cross_loso_table(args.outputs_dir, tables_dir / "tbiom_cross_loso.tex")
+    meview_rows = build_meview_table(args.outputs_dir, tables_dir / "tbiom_meview_table.tex")
     diag = build_complexity_and_parity_tables(args.outputs_dir, tables_dir)
     _ = diag
     build_benchmark_figure(
         vis_rows, nir_rows, abl_rows, args.outputs_dir, args.out_dir / "figures" / "fig_tbiom_benchmarks.pdf"
     )
-    print(f"T-BIOM assets generated: {len(vis_rows)} VIS models, {len(nir_rows)} NIR models, {len(abl_rows)} ablations.")
+    print(
+        f"T-BIOM assets generated: {len(vis_rows)} VIS models, {len(nir_rows)} NIR models, "
+        f"{len(abl_rows)} ablations, {len(meview_rows)} MEVIEW models."
+    )
 
 
 if __name__ == "__main__":

@@ -11,7 +11,12 @@ import torch
 from torch.utils.data import Dataset
 
 from vascumamba_spot.data.augmentations import phase_preserving_temporal_warp
-from vascumamba_spot.data.manifests import EMOTION_TO_ID_3CLS, EMOTION_TO_ID_5CLS, VideoRecord
+from vascumamba_spot.data.manifests import (
+    CANONICAL_3CLS_MAP,
+    EMOTION_TO_ID_3CLS,
+    EMOTION_TO_ID_5CLS,
+    VideoRecord,
+)
 
 
 def write_feature_cache(
@@ -103,6 +108,7 @@ class CachedFeatureDataset(Dataset):
     ) -> None:
         self.records = list(records)
         self.cache_path = Path(cache_path)
+        self.emotion_scheme = emotion_scheme
         self.emotion_map = EMOTION_TO_ID_3CLS if emotion_scheme == "3cls" else EMOTION_TO_ID_5CLS
         self.training = training
         self.temporal_warp_range = temporal_warp_range
@@ -113,6 +119,8 @@ class CachedFeatureDataset(Dataset):
 
     def _map_label(self, raw: str) -> int:
         key = raw.strip().lower()
+        if self.emotion_scheme == "3cls":
+            key = CANONICAL_3CLS_MAP.get(key, key)
         return self.emotion_map.get(key, -100)
 
     def __getitem__(self, idx: int) -> dict[str, Any]:

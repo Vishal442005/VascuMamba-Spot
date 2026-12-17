@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader
 
 from vascumamba_spot.data.augmentations import apply_modality_dropout
 from vascumamba_spot.data.cache_dataset import CachedFeatureDataset, collate_variable_sequences
-from vascumamba_spot.data.manifests import LOSOFold
+from vascumamba_spot.data.manifests import CANONICAL_3CLS_MAP, EMOTION_TO_ID_3CLS, LOSOFold
 from vascumamba_spot.evaluation.metrics import (
     SpottedInterval,
     compute_ece,
@@ -41,9 +41,13 @@ def compute_fold_class_weights(
 ) -> torch.Tensor:
     """Compute effective-number weights strictly from training fold records (no leakage)."""
     counts = [0] * len(emotion_map)
+    is_3cls = emotion_map == EMOTION_TO_ID_3CLS
     for rec in fold.train_records:
         for ann in rec.annotations:
-            idx = emotion_map.get(ann.emotion_raw.strip().lower(), -1)
+            key = ann.emotion_raw.strip().lower()
+            if is_3cls:
+                key = CANONICAL_3CLS_MAP.get(key, key)
+            idx = emotion_map.get(key, -1)
             if idx >= 0:
                 counts[idx] += 1
     return compute_effective_class_weights(counts, beta=beta)

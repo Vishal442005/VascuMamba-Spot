@@ -13,10 +13,10 @@
    - `BIO-MULT` (Multimodal Biometrics & Cross-Spectral Sensing)
    - `BEH-AFF` (Affective & Facial Micro-Dynamics Analysis)
 7. **Submission Files Under `paper/tbiom/`:**
-   - `manuscript_tbiom.pdf` (9 pages `IEEEtran` regular manuscript, within 10-page cap) + source `manuscript_tbiom.tex`, `figures/*.pdf`, `tables/*.tex`, `../references.bib`
-   - `supp_tbiom.pdf` (3 pages: Step-by-step Proofs of Theorems 1–4 & Prop. 1, Extended Pixel-Level Walkthroughs S1–S4, 16-subject per-fold LOSO metrics across all 4 SMIC-E subsets, SMIC EULA datasheet)
+   - `manuscript_tbiom.pdf` ($\le 10$ pages `IEEEtran` regular manuscript) + source `manuscript_tbiom.tex`, `figures/*.pdf`, `tables/*.tex`, `../references.bib`
+   - `supp_tbiom.pdf` (3 pages: Step-by-step Proofs of Theorems 1–4 & Prop. 1, Extended Pixel-Level Walkthroughs S1–S4, 16-subject per-fold LOSO metrics across all 4 SMIC-E subsets, MEVIEW zero-shot summary & SMIC/MEVIEW ethics datasheet)
    - `cover_letter_tbiom.pdf` (1-page signed cover letter with EDICS and ethics/IRB/EULA confirmations)
-8. **License & Ethics Compliance (University of Oulu SMIC Agreement v.25.02.2022):**
-   - Visual pixel walkthrough & qualitative strips display **only** consented Subject `01` (`s01_01`, `s01_04`) stripped of identifiers.
-   - All required citations included (`Li et al., FG 2013`, `Li et al., IEEE TAFFC 2018`, `Tran et al., Neurocomputing 2021`).
+8. **License & Ethics Compliance (University of Oulu SMIC Agreement v.25.02.2022 & MEVIEW Academic Release):**
+   - Visual pixel walkthrough & qualitative strips display **only** consented SMIC Subject `01` (`s01_01`, `s01_04`) stripped of identifiers.
+   - All required citations included (`Li et al., FG 2013`, `Li et al., IEEE TAFFC 2018`, `Tran et al., Neurocomputing 2021`, `Husák et al., CVWW 2017`).
    - Remember to email published PDF copy to `xiaobai.li@oulu.fi` upon acceptance.

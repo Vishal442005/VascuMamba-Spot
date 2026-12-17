@@ -482,6 +482,127 @@ def parse_casme3_unlabeled(root_dir: str | Path, fps: float = 30.0) -> list[Vide
     return records
 
 
+def _normalize_meview_emotion(raw_emo: Any) -> str:
+    if pd.isna(raw_emo):
+        return ""
+    tok = str(raw_emo).strip().lower().replace("?", "")
+    tok = {"comtempt": "contempt", "contempt/disgust": "disgust"}.get(tok, tok)
+    return tok
+
+
+def parse_meview(root_dir: str | Path, fps: float = 30.0) -> list[VideoRecord]:
+    """Parse MEVIEW in-the-wild dataset using MEVIEW_v2 refined onset/offsets + hard non-ME distractors."""
+    root = Path(root_dir)
+    xls_matches = list(root.rglob("Micros_dataset.xls*"))
+    if not xls_matches:
+        raise FileNotFoundError(f"Could not find Micros_dataset.xls under {root}")
+    df_orig = pd.read_excel(xls_matches[0])
+
+    v2_matches = list(root.rglob("MEVIEW_v2.xlsx"))
+    v2_intervals: dict[tuple[int, int], tuple[int, int, str]] = {}
+    if v2_matches:
+        df_v2 = pd.read_excel(v2_matches[0], header=1)
+        for _, r in df_v2.iterrows():
+            sub_id = _safe_int(r.get("Subject"))
+            cid = _safe_int(r.get("ID"))
+            on_v = _safe_int(r.get("Onset.3"), _safe_int(r.get("Onset")))
+            off_v = _safe_int(r.get("Offset.3"), _safe_int(r.get("Offset")))
+            emo_v = _normalize_meview_emotion(r.get("Emotion"))
+            if sub_id > 0 and cid > 0 and on_v > 0 and off_v >= on_v and emo_v:
+                v2_intervals[(sub_id, cid)] = (on_v, off_v, emo_v)
+
+    distractor_notes = {
+        "no emotion",
+        "no microexpression, neutral face, blinking",
+        "speaking",
+        "macroexpression",
+        "smile, but not a microexpression",
+        "not microexpression",
+    }
+
+    # Group verified ME intervals and explicit non-ME distractors across the 14 MEVIEW_v2 subjects
+    valid_subs = {s for s, _ in v2_intervals} if v2_intervals else set()
+    clip_rows: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for _, r in df_orig.iterrows():
+        sub_id = _safe_int(r.get("Subject"))
+        cid = _safe_int(r.get("ID"))
+        if valid_subs and sub_id not in valid_subs:
+            continue
+        clip_rows.setdefault((sub_id, cid), []).append(dict(r))
+
+    records: list[VideoRecord] = []
+    for (sub_id, cid), rows in sorted(clip_rows.items()):
+        sub_str = f"sub{sub_id:02d}"
+        vname = f"{sub_str}-{cid}"
+        vpath = _find_video_or_frame_dir(
+            root,
+            [
+                f"me_cuts/me-cuts/cuts/{vname}",
+                f"me-cuts/cuts/{vname}",
+                f"cuts/{vname}",
+                vname,
+            ],
+        )
+        if vpath is None:
+            continue
+        n_frames = _count_frames(vpath)
+        if n_frames < 2:
+            continue
+
+        note_str = str(rows[0].get("Note", "")).strip().lower() if pd.notna(rows[0].get("Note")) else ""
+        anns: list[ExpressionAnnotation] = []
+        if (sub_id, cid) in v2_intervals:
+            on1, off1, emo1 = v2_intervals[(sub_id, cid)]
+            on_idx = max(0, min(n_frames - 1, on1 - 1))
+            off_idx = max(on_idx, min(n_frames - 1, off1 - 1))
+            anns.append(
+                ExpressionAnnotation(
+                    onset=on_idx,
+                    apex=(on_idx + off_idx) // 2,
+                    offset=off_idx,
+                    expr_type="ME",
+                    emotion_raw=emo1,
+                    emotion_3cls=map_emotion_3cls(emo1),
+                )
+            )
+            # Include extra non-overlapping annotations on multi-ME clip (e.g., sub10-1)
+            for extra_r in rows[1:]:
+                eo_on = _safe_int(extra_r.get("StartFrame"))
+                eo_off = _safe_int(extra_r.get("EndFrame"))
+                eo_emo = _normalize_meview_emotion(extra_r.get("Emotion"))
+                if eo_on > 0 and eo_off >= eo_on and eo_emo:
+                    e_on = max(0, min(n_frames - 1, eo_on - 1))
+                    e_off = max(e_on, min(n_frames - 1, eo_off - 1))
+                    anns.append(
+                        ExpressionAnnotation(
+                            onset=e_on,
+                            apex=(e_on + e_off) // 2,
+                            offset=e_off,
+                            expr_type="ME",
+                            emotion_raw=eo_emo,
+                            emotion_3cls=map_emotion_3cls(eo_emo),
+                        )
+                    )
+        elif note_str in distractor_notes:
+            anns = []
+        else:
+            continue
+
+        records.append(
+            VideoRecord(
+                video_id=f"meview_{sub_str}_{cid}",
+                dataset="meview",
+                subject_id=sub_str,
+                color_mode="rgb",
+                fps=fps,
+                num_frames=n_frames,
+                video_path=str(vpath),
+                annotations=tuple(anns),
+            )
+        )
+    return records
+
+
 def build_composite_megc_3cls(manifests: list[list[VideoRecord]]) -> list[VideoRecord]:
     """Merge multiple dataset manifests into a composite MEGC 3-class benchmark (neg/pos/surprise)."""
     merged: list[VideoRecord] = []
