@@ -13,7 +13,7 @@
 
 \begin{document}
 
-\title{Supplementary Material: VascuMamba-Spot for IEEE T-BIOM}
+\title{Supplementary Material --- VascuMamba-Spot: Continuous Selective State-Space Modeling For Micro-Expression Spotting and Recognition}
 \author{Vishal~Chandel}
 \maketitle
 
@@ -49,13 +49,13 @@ Over each sampling interval $I_k=[t_{k-1}, t_k]$ of length $\Delta t_f = 1/f_s$,
 \dot{e}(t) = \alpha_k A e(t) + (\alpha_k - \alpha(t))A h_{\mathrm{ODE}}(t) + (f_k - f(t)).
 \]
 On bounded negative-definite $A$ and bounded $f$, the exact trajectory obeys $\|h_{\mathrm{ODE}}\|_\infty \le M_B/\mu$. By the mean-value theorem on $I_k$, $|\alpha_k - \alpha(t)| \le L_\alpha \Delta t_f$ and $\|f_k - f(t)\|_2 \le M_B \Delta t_f$. Integrating via Duhamel's principle over $I_k$ and using $\|\exp(\alpha_k A s)\|_2 \le e^{-\mu \alpha_{\min} s} \le 1$ yields
-\[
-\|e(t_k)\|_2 \le e^{-\mu\alpha_{\min}\Delta t_f}\|e(t_{k-1})\|_2 + \Big(L_\alpha \|A\|_2 \frac{M_B}{\mu} + M_B\Big)\Delta t_f^2.
-\]
+{\small\begin{equation*}
+\|e(t_k)\|_2 \le e^{-\mu\alpha_{\min}\Delta t_f}\|e(t_{k-1})\|_2 + \Big(\frac{L_\alpha \|A\|_2 M_B}{\mu} + M_B\Big)\Delta t_f^2.
+\end{equation*}}%
 Summing across $K=\lfloor \tau f_s \rfloor = \tau/\Delta t_f$ steps (since $e(0)=0$) bounds the final error linearly in $\Delta t_f = 1/f_s$:
-\[
-\|h_{f_s}(\tau) - h_{\mathrm{ODE}}(\tau)\|_2 \le \tau \Big(\frac{L_\alpha \|A\|_2 M_B}{\mu} + M_B\Big)\frac{1}{f_s} = O\!\left(\frac{1}{f_s}\right).
-\]
+{\small\begin{equation*}
+\|h_{f_s}(\tau) - h_{\mathrm{ODE}}(\tau)\|_2 \le \tau\Big(\frac{L_\alpha \|A\|_2 M_B}{\mu} + M_B\Big)f_s^{-1} = O(1/f_s).
+\end{equation*}}%
 Sampling at interval midpoints $t_k^*=(t_{k-1}+t_k)/2$ cancels the linear error integral over each $I_k$, raising convergence order to $O(1/f_s^2)$.
 \end{proof}
 
@@ -70,22 +70,18 @@ Because $\bar{c}_r = I_0 m_r \mathbf{u}_{\mathrm{mel}}(1 + O(\|\delta_I\|_\infty
 The Hillis--Steele binary prefix scan over chunk size $K$ performs $K \log_2 K$ associative matrix-vector updates per chunk, yielding $(T/K) K D N = O(T D N)$ total work, $(T/K)\log_2 K$ parallel depth, and $O(K D N)$ SRAM footprint vs.\ $O(T^2)$ attention matrices in MHSA spotters.
 \end{proposition}
 
+\begin{table}[t]
+\centering
+\caption{Per-subject held-out LOSO breakdown for VascuMamba-Spot across SMIC-E-VIS, SMIC-E-NIR, SMIC-E-HS, and SMIC-E-long.}
+\label{tab:tbiom_supp_folds}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_per_fold_supp.tex}}
+\end{table}
+
 \section{Extended Pixel- and Signal-Level Walkthroughs}
-To keep the main manuscript concise under IEEE T-BIOM page limits while providing full pixel-to-signal transparency, Figs.~\ref{fig:supp_w3}--\ref{fig:supp_w6} present the detailed Cauchy strain-rate components, raw POS chrominance projection, and dual-stream standardized encoder inputs computed on consented SMIC-E-long Subject~01 (\texttt{s01\_01}, surprise ME $[348, 380]$, $t_{\mathrm{apex}}=364$).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.84\textwidth]{figures/fig_w3_strain_normal.pdf}
-\caption{Axial Cauchy strain rate components on consented Subject~01 ($t=364$). \textbf{(a)} Horizontal normal strain rate $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$ ($\mathrm{s}^{-1}$). \textbf{(b)} Vertical normal strain rate $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$ ($\mathrm{s}^{-1}$).}
-\label{fig:supp_w3}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.84\textwidth]{figures/fig_w4_strain_shear_norm.pdf}
-\caption{Shear strain and composite Frobenius norm on consented Subject~01 ($t=364$). \textbf{(a)} In-plane shear strain rate $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$ ($\mathrm{s}^{-1}$). \textbf{(b)} Total Frobenius strain norm $\|\dot{\varepsilon}\|_F$ highlighting localized periorbital and brow activation during $[348, 380]$.}
-\label{fig:supp_w4}
-\end{figure*}
+To keep the main manuscript concise under IEEE T-BIOM page limits while providing full pixel-to-signal transparency, Figs.~\ref{fig:supp_w5}--\ref{fig:supp_w6} present raw POS chrominance projection and dual-stream standardized encoder inputs, while Figs.~\ref{fig:supp_w3}--\ref{fig:supp_w4} detail Cauchy strain-rate components computed on consented SMIC-E-long Subject~01 (\texttt{s01\_01}, surprise ME $[348, 380]$, $t_{\mathrm{apex}}=364$).
 
 \begin{figure}[t]
 \centering
@@ -104,15 +100,21 @@ To keep the main manuscript concise under IEEE T-BIOM page limits while providin
 \section{Per-Subject LOSO Performance Across All Four SMIC-E Subsets}
 Table~\ref{tab:tbiom_supp_folds} reports per-subject held-out LOSO metrics of VascuMamba-Spot across SMIC-E-VIS (8 subjects), SMIC-E-NIR (8 subjects), SMIC-E-HS (16 subjects), and SMIC-E-long (16 subjects).
 
-\begin{table*}[t]
-\centering
-\caption{Per-subject held-out LOSO breakdown for VascuMamba-Spot across SMIC-E-VIS, SMIC-E-NIR, SMIC-E-HS, and SMIC-E-long.}
-\label{tab:tbiom_supp_folds}
-\scriptsize
-\input{tables/tbiom_per_fold_supp.tex}
-\end{table*}
-
 \section{SMIC License Agreement (v.25.02.2022) and Ethical Compliance}
 All real-video experiments strictly follow the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles. Raw facial recordings and pre-extracted feature caches are excluded from redistribution. All required citations (Li et al., FG 2013; Li et al., IEEE TAFFC 2018; Tran et al., Neurocomputing 2021) are included, and visual walkthrough panels depict only consented Subject~01 without personal identifiers.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_w3_strain_normal.pdf}
+\caption{Axial Cauchy strain rate components on consented Subject~01 ($t=364$). \textbf{(a)} Horizontal normal strain rate $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$ ($\mathrm{s}^{-1}$). \textbf{(b)} Vertical normal strain rate $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$ ($\mathrm{s}^{-1}$).}
+\label{fig:supp_w3}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_w4_strain_shear_norm.pdf}
+\caption{Shear strain and composite Frobenius norm on consented Subject~01 ($t=364$). \textbf{(a)} In-plane shear strain rate $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$ ($\mathrm{s}^{-1}$). \textbf{(b)} Total Frobenius strain norm $\|\dot{\varepsilon}\|_F$ highlighting localized periorbital and brow activation during $[348, 380]$.}
+\label{fig:supp_w4}
+\end{figure*}
 
 \end{document}
