@@ -235,18 +235,26 @@ def parse_smic(root_dir: str | Path, sensor: str = "hs") -> list[VideoRecord]:
             if not fname:
                 continue
             emo = str(row.get("Emotion", "others")).strip().lower()
-            vpath = _find_video_or_frame_dir(
-                root,
-                [
+            sensor_candidates = {
+                "hs": [
                     f"HS_long/SMIC-HS-E/{sub}/{fname}",
                     f"SMIC-HS-E/{sub}/{fname}",
+                    f"HS/{sub}/{fname}",
+                ],
+                "vis": [
                     f"VIS_long/SMIC_VIS_E/VIS/{sub}/{fname}",
                     f"SMIC_VIS_E/VIS/{sub}/{fname}",
+                    f"VIS/{sub}/{fname}",
+                ],
+                "nir": [
                     f"NIR_long/SMIC-NIR-E/NIR/{sub}/{fname}",
                     f"SMIC-NIR-E/NIR/{sub}/{fname}",
-                    f"{sub}/{fname}",
-                    fname,
+                    f"NIR/{sub}/{fname}",
                 ],
+            }[sensor_l]
+            vpath = _find_video_or_frame_dir(
+                root,
+                sensor_candidates + [f"{sub}/{fname}", fname],
             )
             if vpath is None:
                 continue

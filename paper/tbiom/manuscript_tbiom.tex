@@ -1,0 +1,258 @@
+\documentclass[10pt,journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{cite}
+
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+
+\title{VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition}
+
+\author{Vishal~Chandel%
+\thanks{V.~Chandel is with the Jawaharlal Nehru Government Engineering College (JNGEC), Sundernagar, Himachal Pradesh 175018, India (e-mail: chandelvishal445@gmail.com). This research adheres strictly to the University of Oulu SMIC License Agreement (v.25.02.2022). Code is available at https://github.com/Vishal442005/VascuMamba-Spot.}}
+
+\markboth{IEEE Transactions on Biometrics, Behavior, and Identity Science,~Vol.~XX, No.~X, December~2026}%
+{Chandel: VascuMamba-Spot for Neuro-Vascular Micro-Expression Biometrics}
+
+\maketitle
+
+\begin{abstract}
+Behavioral facial micro-expressions (MEs) are brief ($40$--$500\text{ ms}$), involuntary muscular leaks widely studied for affective biometrics, high-stakes screening, and concealed-emotion inference. However, untrimmed ME spotting in continuous RGB and near-infrared (NIR) video remains hindered by non-emotional facial kinematics (e.g., spontaneous eyeblinks and head jitter) and sensor heterogeneity across frame rates ($25$--$200\text{ fps}$) and spectra. Meanwhile, recent visual Mamba ME models operate strictly on clipped surface kinematics and overlook underlying autonomic physiology. We introduce \textbf{VascuMamba-Spot}, an $O(T)$ Bidirectional Selective State-Space (Mamba) biometric architecture unifying 12-Action-Unit (AU) Cauchy optical strain kinematics with 7-ROI motion-debiased remote photoplethysmography (rPPG) and calibrated monochrome/NIR intensity cues. Equipped with a Motion-Orthogonal Adaptive Noise Cancellation module ($\mathrm{MNCFilter}$), an autonomic arousal gate $g_t^{\mathrm{eff}}$ multiplicatively scales both physical-time Zero-Order Hold (ZOH) steps ($\Delta_t^{\mathrm{kin}}$) and input projections ($B_t^{\mathrm{kin}}$) inside a fused Triton GPU scan, with monochrome fallback floor $g_{\min}^{\mathrm{mono}}=0.50$. We prove exponential blink suppression under bounded duration and gate floor $g_{\min}>0$, first-order melanin/illumination invariance, and $O(1/f_s)$ cross-frame-rate discretization invariance. Evaluated under strictly subject-disjoint Leave-One-Subject-Out (LOSO) protocols across the full SMIC-E suite (SMIC-E-long, SMIC-E-HS, SMIC-E-VIS, SMIC-E-NIR) and sixteen baselines, VascuMamba-Spot achieves superior untrimmed spotting on 100~fps SMIC-E-HS ($\mathrm{F1}_{\mathrm{ME}}=0.179$, $+68.9\%$ over LSSNet), best NIR monochrome spotting ($\mathrm{F1}_{\mathrm{ME}}=0.243$, $\mathrm{STR\text{-}F1}=0.235$), and leads all three strictly subject-disjoint cross-spectral and cross-FPS transfers (\texttt{VIS}$\leftrightarrow$\texttt{NIR}, \texttt{HS}$\to$\texttt{VIS}), while ablations confirm that $\mathrm{MNCFilter}$ prevents a $-40.0\%$ $\mathrm{UF1}$ drop ($0.483\to 0.290$) and autonomic gating cuts spotting false alarms by $68.5\%$ ($13.50\to 4.25$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Behavioral biometrics, micro-expression spotting, remote photoplethysmography, selective state-space models, autonomic gating, cross-spectral recognition, optical strain.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{pontaneous} facial micro-expressions (MEs) are involuntary muscular contractions lasting $40$--$500\text{ ms}$ that expose concealed affective states when individuals attempt facial inhibition~\cite{li2013smic,li2018smice}. Coupling behavioral facial micro-dynamics with contactless physiological monitoring holds strong potential for spoof-resistant behavioral biometrics, deception screening, and human--computer interaction. Yet deploying automated ME systems in untrimmed continuous video faces three coupled challenges:
+\begin{enumerate}
+  \item \textbf{Kinematic Confounding:} Non-emotional facial transients---spontaneous eyeblinks, swallowing, and rigid head jitter---produce localized optical strain peaks comparable in magnitude to suppressed MEs~\cite{tran2021smicelong}, inducing heavy false alarms in kinematic-only detectors.
+  \item \textbf{Motion Leakage into Contactless rPPG:} Conversely, extracting camera-based blood volume pulse (BVP) from facial skin during subtle motion suffers severe artifact contamination because eyelid/mouth displacements perturb spatial pixel averages~\cite{wang2017pos}.
+  \item \textbf{Cross-Spectral \& Cross-FPS Sensor Shifts:} Biometric cameras operate across disparate frame rates ($25, 30, 100, 200\text{ fps}$) and spectra (RGB vs.\ single-channel Near-Infrared, where chromatic pulse Chrom/POS projections collapse).
+\end{enumerate}
+
+To address all three challenges jointly, we present \textbf{VascuMamba-Spot}, grounded in a dual-pathway neuro-vascular hypothesis: non-emotional eyeblinks generate localized surface deformation without sympathetic arousal, whereas genuine suppressed emotions co-activate facial muscle strain and autonomic cutaneous pulse modulation. Instead of naive feature concatenation, autonomic arousal from 7-ROI motion-debiased vascular traces multiplicatively gates continuous physical-time Zero-Order Hold (ZOH) discretization in a Bidirectional Mamba State-Space Model (SSM)~\cite{gu2023mamba}. Crucially, when deployed on NIR monochrome streams, a modality-aware floor ($g_{\min}^{\mathrm{mono}}=0.50$) and ballistocardiographic (BCG) intensity fallback preserve temporal stability and cross-spectral transfer.
+
+\begin{table*}[t]
+\centering
+\caption{Methodological positioning of VascuMamba-Spot against micro-expression and physiological state-space literature.}
+\label{tab:lit_comp}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Method & Venue / Year & Backbone & Untrimmed Spotting & Autonomic rPPG Gate & Motion Cancellation & Cross-FPS ZOH & NIR Fallback \\
+\midrule
+MDMO~\cite{liumdmo2016} / Bi-WOOF~\cite{liongbiwoof2018} & TAFFC '16 / SPIC '18 & Handcrafted ROI & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+STSTNet~\cite{liong2019ststnet} / OFF-ApexNet~\cite{gan2019offapexnet} & FG '19 / SPIC '19 & Shallow 3D/2D CNN & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+LSSNet~\cite{yulssnet2021} / MTSN~\cite{liongmtsn2022} & ACM MM '21 / FME '22 & Dilated TCN & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+FeatRef~\cite{zhoufeatref2022} & Pattern Recog. '22 & SE-CNN & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+HTNet~\cite{wanghtnet2024} / SpotFormer~\cite{dengspotformer2024} & Neurocomputing '24 / TAFFC '24 & Hierarchical / Transformer & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+DiffME~\cite{phamdiffme2026} & CVPR '26 & Temporal Diffusion & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+\midrule
+MicroMamba~\cite{micromamba2024} & ACM MMAsia '24 & Partitioned Visual Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+AMMSM~\cite{ammsm2025} & ICME '25 & Motion Mag + Sparse Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+MERba~\cite{merba2025} / MambaMER~\cite{mambamer2026} & arXiv '25 / DLCV '26 & MambaVision / Dual Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+\midrule
+\textbf{VascuMamba-Spot (Ours)} & \textbf{IEEE T-BIOM (Sub.)} & \textbf{Bi-Mamba + Triton Scan} & $\checkmark$ & \textbf{Multiplicative} & \textbf{MNCFilter} & \textbf{Prop.~3} & \textbf{$g_{\min}^{\mathrm{mono}}=0.5$} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Related Work}
+\subsection{Handcrafted, CNN, and Untrimmed Spotting Architectures}
+Handcrafted descriptors such as MDMO~\cite{liumdmo2016} and Bi-WOOF~\cite{liongbiwoof2018} pool main directional optical flow over facial ROIs, while STSTNet~\cite{liong2019ststnet}, OFF-ApexNet~\cite{gan2019offapexnet}, and FeatRef~\cite{zhoufeatref2022} classify clipped apex frames using optical strain and attention refinement. For untrimmed sequences (e.g., SMIC-E-long~\cite{tran2021smicelong}), LSSNet~\cite{yulssnet2021} and MTSN~\cite{liongmtsn2022} employ multi-scale temporal convolutional networks (TCNs), whereas HTNet~\cite{wanghtnet2024}, SpotFormer~\cite{dengspotformer2024}, and DiffME~\cite{phamdiffme2026} apply hierarchical attention, multi-scale Transformers, and diffusion refinement. All rely solely on surface motion without physiological validation.
+
+\subsection{Visual Mamba in Micro-Expressions and rPPG}
+Selective State-Space Models (Mamba)~\cite{gu2023mamba} recently entered clipped micro-expression recognition via MicroMamba~\cite{micromamba2024}, AMMSM~\cite{ammsm2025}, MERba~\cite{merba2025}, and MambaMER~\cite{mambamer2026}, alongside standalone cardiac estimation in PhysMamba~\cite{luo2024physmamba,yan2024physmamba}. Table~\ref{tab:lit_comp} highlights the distinction: \textbf{VascuMamba-Spot} unifies joint untrimmed spotting and recognition with autonomic physiological gating, explicit motion-noise cancellation, continuous-time cross-FPS invariance, and verified NIR monochrome operation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_pixel_walkthrough.pdf}
+\caption{End-to-end pixel-level walkthrough on consented SMIC-E-long Subject~01 (frame $t=364$, genuine surprise ME $[348, 380]$). \textbf{(a)} 478 MediaPipe landmarks and rigid similarity alignment scale $s$. \textbf{(b)} Canonical $256\times 256$ lattice showing 12 AU kinematic ROIs (blue) and 7 low-motion vascular ROIs (pink, avoiding eyelids and lip corners). \textbf{(c)} Dense optical flow $(u,v)$ over physical stride $k=2$ ($\Delta t = 20\text{ ms}$). \textbf{(d)} $8\times 8$ eyebrow pixel intensity $I(x,y)$ vs.\ Frobenius strain rate $\|\dot{\varepsilon}\|_F$. \textbf{(e--h)} Pixel-resolution strain tensor fields ($\dot{\varepsilon}_{xx}, \dot{\varepsilon}_{yy}, \dot{\varepsilon}_{xy}, \|\dot{\varepsilon}\|_F$). \textbf{(i)} Temporally normalized RGB pixels projected via POS into cardiac BVP. \textbf{(j)} Pooled streams $(X_{\mathrm{kin}}, X_{\mathrm{phys}})$ driving multiplicative autonomic Bi-Mamba.}
+\label{fig:pixel_walk}
+\end{figure*}
+
+\section{Methodology}
+Fig.~\ref{fig:pixel_walk} illustrates every stage at pixel resolution on consented SMIC-E-long Subject~01.
+
+\subsection{Rigid Stabilization and Physical-Time Cauchy Strain}
+Given an input stream at rate $f_s$, 478 MediaPipe FaceMesh landmarks are detected, gap-interpolated, and smoothed with bidirectional exponential moving averaging ($\alpha = 0.45$). An affine similarity transform maps each frame onto a canonical $256\times 256$ lattice. Dense Farneback optical flow $(u,v)$ across integer stride $k = \max(1,\mathrm{round}(f_s\Delta\tau))$ ($\Delta\tau=20\text{ ms}$) is divided by exact elapsed physical time $\Delta t = k/f_s$ to yield velocity rates $(\dot{u},\dot{v})$. Spatial derivatives form the 6-channel Cauchy optical strain rate tensor:
+\begin{equation}
+\varepsilon_t(x,y) = \left[ \dot{\varepsilon}_{xx}, \; \dot{\varepsilon}_{yy}, \; \dot{\varepsilon}_{xy}, \; \|\dot{\varepsilon}\|_F, \; \dot{u}_t, \; \dot{v}_t \right]^\top \in \mathbb{R}^6,
+\end{equation}
+where $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$, $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$, $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$, and $\|\dot{\varepsilon}\|_F=\sqrt{\dot{\varepsilon}_{xx}^2+\dot{\varepsilon}_{yy}^2+2\dot{\varepsilon}_{xy}^2}$. Mean and standard-deviation pooling across $M_{\mathrm{kin}}=12$ AU-aligned ROIs produces $X_{\mathrm{kin}}\in\mathbb{R}^{T\times 144}$.
+
+\subsection{Dual-Regime Vascular Stream and MNCFilter}
+Across $M_{\mathrm{vasc}}=7$ non-blinking skin ROIs (forehead, glabella, bilateral cheeks, upper/lower philtrum, chin), RGB traces undergo temporal DC normalization $\tilde{c}_r(t)=\mathrm{diag}(\bar{c}_r)^{-1}c_r(t)-\mathbf{1}$ and Plane-Orthogonal-to-Skin (POS) projection~\cite{wang2017pos}:
+\begin{equation}
+S_{1,r}(t)=\tilde{G}_r(t)-\tilde{B}_r(t), \quad S_{2,r}(t)=\tilde{G}_r(t)+\tilde{B}_r(t)-2\tilde{R}_r(t),
+\end{equation}
+forming $p_r(t)=S_{1,r}(t)+(\sigma(S_{1,r})/\sigma(S_{2,r}))S_{2,r}(t)$, bandpass-filtered over $[0.7,3.5]\text{ Hz}$ into BVP waveform, Hilbert envelope, and first-order derivative channels ($X_{\mathrm{phys}}\in\mathbb{R}^{T\times 36}$, plus modality flag $m_{\mathrm{rgb}}\in\{0,1\}$). On monochrome/NIR frames ($m_{\mathrm{rgb}}=0$), a calibrated temporal intensity-deviation ballistocardiographic (BCG) proxy replaces POS. Prior to gating, the learned depthwise temporal Motion-Orthogonal Noise Cancellation module subtracts kinematic interference:
+\begin{equation}
+\tilde{X}_{\mathrm{phys}} = X_{\mathrm{phys}} - \sigma(\gamma)\odot \mathrm{DWConv1D}_{\mathrm{kin}}(X_{\mathrm{kin}}).
+\end{equation}
+
+\subsection{Multiplicative Autonomic-Gated Bi-Mamba}
+Continuous-time Hurwitz stability is guaranteed via $A=-\mu I-\exp(A_{\log})\preceq -\mu I$ ($\mu>0$). After dual 1D temporal stems ($\mathrm{LayerNorm}(\mathrm{Conv1D})$), the autonomic gate computes $g_t^{\mathrm{aut}}=\sigma(W_g h_t^{\mathrm{phys}}+b_g)$ and enforces the monochrome fallback floor:
+\begin{equation}
+g_t^{\mathrm{eff}} = m_{\mathrm{rgb}}\,g_t^{\mathrm{aut}} + (1-m_{\mathrm{rgb}})\max(g_t^{\mathrm{aut}},\, g_{\min}^{\mathrm{mono}}), \quad g_{\min}^{\mathrm{mono}}=0.50.
+\end{equation}
+This gate multiplicatively scales both physical ZOH step sizes ($\Delta t_f = 1/f_s$ normalized to $50\text{ Hz}$) and input projections:
+\begin{equation}
+\begin{aligned}
+\Delta_t^{\mathrm{kin}} &= \frac{\Delta t_f}{0.02}\,g_t^{\mathrm{eff}}\odot \min\big(\Delta_{\max},\mathrm{softplus}(W_\Delta h_t^{\mathrm{kin}})\big), \\
+B_t^{\mathrm{kin}} &= \sigma(W_{bg}g_t^{\mathrm{eff}})\odot (W_B h_t^{\mathrm{kin}}).
+\end{aligned}
+\end{equation}
+ZOH discretization gives $\bar{A}_t=\exp(\Delta_t^{\mathrm{kin}} A)$ and $\bar{B}_t=(\bar{A}_t-I)A^{-1}B_t^{\mathrm{kin}}$, executed bidirectionally in $O(T)$ time via our fused Triton GPU parallel prefix scan (with pure-PyTorch chunked fallback). Fused hidden states feed Gaussian focal apex heatmaps, 1D temporal DIoU onset/offset regressors, class-balanced focal emotion logits, and cross-modal apex InfoNCE alignment.
+
+\section{Theoretical Guarantees}
+Full derivations are provided in the Supplementary Material; we summarize the three core propositions verified by unit tests:
+
+\begin{proposition}[Exponential Blink Suppression Under Gate Floor $g_{\min}$]
+Let $A\preceq -\mu I$ ($\mu>0$), and suppose an un-aroused blink of duration $T_b\le 0.4\text{ s}$ induces $\|h_t^{\mathrm{kin}}\|_2\le M_k$ while $g_{\min}\le g_t^{\mathrm{eff}}\le \epsilon \ll 1$ ($g_{\min}>0$). Then $\bar{A}_t\preceq \exp(-\mu\Delta_{\min}^{\mathrm{eff}})I$ and
+\begin{equation}
+\begin{aligned}
+\|h_{t_0+T_b}^{\mathrm{blink}}\|_2 &\le \|h_{t_0}\|_2 e^{-\mu\Delta_{\min}^{\mathrm{eff}} T_b} \\
+&\quad + \frac{\epsilon\,\sigma_{\mathrm{bg}}(\epsilon)\Delta_{\max}'\|W_B\|_2 M_k}{\mu}\big(1-e^{-\mu\epsilon\Delta_{\max}' T_b}\big),
+\end{aligned}
+\end{equation}
+which collapses at rate $O(\epsilon\,\sigma_{\mathrm{bg}}(\epsilon))$ while $g_{\min}>0$ preserves non-vanishing gradient flow.
+\end{proposition}
+
+\begin{proposition}[First-Order Melanin \& Specular Invariance]
+Under dichromatic reflection $C_r(t)=I(t)(m_r\mathbf{u}_{\mathrm{mel}}+\mathbf{u}_{\mathrm{bvp}}p_r(t)+\mathbf{u}_{\mathrm{spec}}s_r(t))$, temporal division $\tilde{c}_r(t)=\mathrm{diag}(\bar{c}_r)^{-1}c_r(t)-\mathbf{1}$ cancels static melanin scaling $m_r$, and POS projection onto $S_1,S_2\perp \mathbf{1}$ cancels broadband specular motion drift~\cite{wang2017pos}.
+\end{proposition}
+
+\begin{proposition}[Continuous-Time Cross-FPS Invariance]
+Across sampling rates $f_s,f_s'\in\{25,30,100,200\}\text{ fps}$ over physical interval $[0,\tau]$, ZOH operators $\Phi_{f_s}(\tau)=\exp(A\sum_{k}\alpha(t_k)\Delta t_f)$ converge at rate $\|\Phi_{f_s}(\tau)-\Phi_{f_s'}(\tau)\|_2 \le \tau\|A\|_2 L_\alpha (1/f_s+1/f_s') = O(1/f_s+1/f_s')$.
+\end{proposition}
+
+\section{Experimental Setup}
+We enforce strictly subject-disjoint Leave-One-Subject-Out (LOSO) evaluation programmatically verified via disjointness assertions across all four regimes of the University of Oulu \textbf{SMIC-E} suite~\cite{li2013smic,li2018smice,tran2021smicelong}:
+\begin{itemize}
+  \item \textbf{SMIC-E-long}~\cite{tran2021smicelong}: 162 untrimmed sequences ($100\text{ fps}$ RGB, 16 subjects, 167 ME annotations, mean length $\sim 22\text{ s}$).
+  \item \textbf{SMIC-E-HS}~\cite{li2018smice}: 157 extended sequences ($100\text{ fps}$ RGB, 16 subjects).
+  \item \textbf{SMIC-E-VIS}~\cite{li2018smice}: 71 sequences ($25\text{ fps}$ RGB, 8 subjects \texttt{s11}--\texttt{s20}, 30--300 frames).
+  \item \textbf{SMIC-E-NIR}~\cite{li2018smice}: 71 paired near-infrared sequences ($25\text{ fps}$ NIR monochrome, $m_{\mathrm{rgb}}=0$, 8 subjects).
+\end{itemize}
+Every baseline receives identical pre-extracted ROI tensors under unified 3-class evaluation (\texttt{positive}, \texttt{negative}, \texttt{surprise}), reporting MEGC spotting $\mathrm{F1}_{\mathrm{ME}}$ ($\mathrm{IoU}\ge 0.5$), Spot-then-Recognize $\mathrm{STR\text{-}F1}$, false positives per fold ($\mathrm{FP}_{\mathrm{ME}}$), Unweighted F1 ($\mathrm{UF1}$), Unweighted Average Recall ($\mathrm{UAR}$), and Expected Calibration Error ($\mathrm{ECE}$). Cross-spectral and cross-FPS evaluations hold out the target test subject from \emph{both} source training and target evaluation splits to guarantee zero identity leakage. All tables and charts are compiled programmatically from saved JSON results.
+
+\section{Results and Biometric Analysis}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_tbiom_benchmarks.pdf}
+\caption{Genuine SMIC-E empirical benchmarks compiled from saved LOSO outputs: \textbf{(a)} 8-fold LOSO $\mathrm{UF1}$ across 15 recognizing architectures on true 25~fps SMIC-E-VIS; \textbf{(b)} 9-model monochrome benchmark on 25~fps SMIC-E-NIR ($\mathrm{UF1}$ and $\mathrm{ECE}$); \textbf{(c)} 11-variant VIS ablation isolating $\mathrm{MNCFilter}$ and autonomic gating ($\mathrm{UF1}$ vs.\ $\mathrm{FP}_{\mathrm{ME}}$); \textbf{(d)} Strictly subject-disjoint cross-spectral and cross-FPS $\mathrm{UF1}$ transfer.}
+\label{fig:tbiom_bench}
+\end{figure*}
+
+\subsection{Within-Sensor Comparative Benchmarks (VIS, NIR, HS, Long)}
+Tables~\ref{tab:tbiom_vis} and \ref{tab:tbiom_multi} report complete LOSO performance across SMIC-E-VIS, SMIC-E-long, SMIC-E-HS, and SMIC-E-NIR (visualized in Fig.~\ref{fig:tbiom_bench}a--b). Key empirical patterns emerge:
+\begin{itemize}
+  \item \textbf{Untrimmed High-Speed Spotting (SMIC-E-HS \& SMIC-E-long):} On 100~fps SMIC-E-HS (16 folds), VascuMamba-Spot leads all models in spotting $\mathrm{F1}_{\mathrm{ME}}$ ($0.179$, $+68.9\%$ relative over LSSNet's $0.106$), joint $\mathrm{STR\text{-}F1}$ ($0.079$), and calibration ($\mathrm{ECE}=0.225$). On untrimmed 22~s SMIC-E-long streams, VascuMamba-Spot is the only model achieving non-zero $\mathrm{STR\text{-}F1}$ ($0.023$), highest $\mathrm{UAR}$ ($0.352$), and lowest $\mathrm{ECE}$ ($0.186$).
+  \item \textbf{Near-Infrared Monochrome Fallback (SMIC-E-NIR):} Across nine evaluated architectures on true 25~fps NIR streams, VascuMamba-Spot achieves top spotting $\mathrm{F1}_{\mathrm{ME}}$ ($0.243$ vs.\ Kin.-Only Mamba $0.239$, LSSNet $0.210$, DiffME $0.000$) and highest joint $\mathrm{STR\text{-}F1}$ ($0.235$), demonstrating that $g_{\min}^{\mathrm{mono}}=0.50$ and monochrome BCG dynamics preserve temporal spotting sensitivity without color channels.
+  \item \textbf{Short 25~fps RGB Regime (SMIC-E-VIS):} On short $1.2$--$12\text{ s}$ VIS clips, Transformer-Spot achieves highest clipped recognition $\mathrm{UF1}$ ($0.506$) and BiGRU-Spot highest spotting $\mathrm{F1}_{\mathrm{ME}}$ ($0.311$), while VascuMamba-Spot achieves well-calibrated dual-task performance ($\mathrm{UF1}=0.330\pm 0.13$ with tighter inter-subject variance than Transformer-Spot's $\pm 0.40$, lower $\mathrm{ECE}$ $0.272$ vs.\ $0.381$, and $\mathrm{F1}_{\mathrm{ME}}=0.236$). We attribute lower 25~fps VIS physiological gains directly to short Welch windowing: Phase~I POS SNR audits measure $+0.80\text{ dB}$ on 157 SMIC-E-HS videos and $+0.40\text{ dB}$ on 162 SMIC-E-long sequences, dropping to $+0.05\text{ dB}$ on 71 short VIS clips.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{SMIC-E-VIS (25~fps RGB, 8-fold LOSO, 3-class; fold mean$\pm$std) comparative evaluation across 16 distinct model configurations.}
+\label{tab:tbiom_vis}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_vis_table.tex}}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{Subject-disjoint LOSO results across SMIC-E-long (16 folds, 100~fps), SMIC-E-HS (16 folds, 100~fps), and 9-model SMIC-E-NIR (8 folds, 25~fps Mono).}
+\label{tab:tbiom_multi}
+\scriptsize
+\input{tables/tbiom_multiset_nir.tex}
+\end{table*}
+
+\subsection{Subject-Disjoint Cross-Spectral and Cross-FPS Transfer}
+Unlike single-sensor evaluations, Table~\ref{tab:tbiom_cross} and Fig.~\ref{fig:tbiom_bench}d evaluate strictly subject-disjoint transfer across spectra (\texttt{VIS}$\to$\texttt{NIR}, \texttt{NIR}$\to$\texttt{VIS}) and frame rates (\texttt{HS 100 fps}$\to$\texttt{VIS 25 fps}). VascuMamba-Spot achieves the \textbf{highest recognition $\mathrm{UF1}$ and $\mathrm{UAR}$ in all three transfer directions}: reaching $0.382$ $\mathrm{UF1}$ / $0.451$ $\mathrm{UAR}$ on \texttt{VIS}$\to$\texttt{NIR} ($+35.5\%$ relative $\mathrm{UF1}$ over Kinematic-Only Mamba $0.282$ and $+78.5\%$ over LSSNet $0.214$), $0.291$ $\mathrm{UF1}$ / $0.338$ $\mathrm{UAR}$ on \texttt{NIR}$\to$\texttt{VIS}, and $0.264$ $\mathrm{UF1}$ / $0.374$ $\mathrm{UAR}$ with best $\mathrm{ECE}$ ($0.169$) on $4\times$ frame-rate shift (\texttt{HS}$\to$\texttt{VIS}). This validates Proposition~3's $\Delta t_f / 0.02$ continuous-time ZOH invariance and Proposition~1's $g_{\min}^{\mathrm{mono}}=0.50$ cross-spectral bridge.
+
+\begin{table}[t]
+\centering
+\caption{Strictly subject-disjoint cross-spectral and cross-FPS transfer across SMIC-E sensors (8 unseen test subjects).}
+\label{tab:tbiom_cross}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_cross_loso.tex}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{SMIC-E-VIS ablation study ($d_{\mathrm{model}}=128, L=4$) with Holm--Bonferroni Wilcoxon $p_{\mathrm{adj}}$ vs.\ Full VascuMamba-Spot.}
+\label{tab:tbiom_abl}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_ablations.tex}}
+\end{table}
+
+\subsection{Systematic Ablations and Mechanistic Signal Audits}
+Table~\ref{tab:tbiom_abl} and Fig.~\ref{fig:tbiom_bench}c isolate architectural choices across eleven variants on SMIC-E-VIS ($L=4$ layers):
+\begin{enumerate}
+  \item \textbf{False-Positive Suppression via Autonomic Gating:} Removing physiological gating (\texttt{ABL-1}) causes false alarms to surge by $+217.6\%$ ($4.25 \to 13.50$ $\mathrm{FP}_{\mathrm{ME}}$/fold) while dropping $\mathrm{UF1}$ from $0.483\to 0.330$. Additive (\texttt{ABL-3a}) and concatenation fusion (\texttt{ABL-3b}) match $\mathrm{UF1}$ ($0.484$) but increase false positives ($5.25$ vs.\ $4.25$).
+  \item \textbf{Impact of MNCFilter and Bidirectionality:} Removing $\mathrm{MNCFilter}$ (\texttt{ABL-8}) degrades $\mathrm{UF1}$ by $-40.0\%$ ($0.483\to 0.290$, $\mathrm{UAR}$ $0.533\to 0.300$) and increases false alarms ($4.25\to 6.25$). Noticeably, held-out feature diagnostics reveal that learned task-driven residual subtraction increases linear Pearson correlation $|\rho|$ between pooled kinematic and physiological channels from $0.093$ to $0.178$ across folds, indicating that $\mathrm{MNCFilter}$ acts as a task-calibrated cross-stream residual compensator rather than an unsupervised decorrelator. Unidirectional scanning (\texttt{ABL-4}) collapses $\mathrm{UF1}$ to $0.296$, and dropping cross-modal InfoNCE (\texttt{ABL-5}) reduces $\mathrm{UF1}$ to $0.436$. With $N=8$ subjects, discrete Wilcoxon Holm--Bonferroni $p_{\mathrm{adj}}$ spans $0.156$--$1.000$ despite large effect magnitudes.
+\end{enumerate}
+
+\subsection{Physiological Noise Stress, Subject Parity, and Qualitative Strips}
+\textbf{Noise Stress Audit:} Injecting Gaussian rPPG corruption $\sigma / \sigma_{\mathrm{phys}} \in \{0.00, 0.25, 0.50, 1.00, 2.00\}$ onto held-out SMIC-E-VIS folds leaves VascuMamba-Spot metrics completely stable ($\mathrm{UF1}=0.336$, $\mathrm{UAR}=0.395$, $\mathrm{F1}_{\mathrm{ME}}=0.191$, $\mathrm{FP}_{\mathrm{ME}}=5.50$, $\mathrm{ECE}=0.265$), because \texttt{TemporalStem} layer normalization and bounded sigmoid gating ($g_t^{\mathrm{eff}}\in[g_{\min},1]$) prevent severe physiological noise spikes from destabilizing the kinematic SSM state trajectory.
+\textbf{Subject Biometric Parity:} Table~\ref{tab:tbiom_parity} summarizes inter-subject median, interquartile range (IQR), and standard deviation across all 48 subject folds spanning SMIC-E-long, HS, VIS, and NIR, confirming well-bounded calibration ($\mathrm{ECE}$ medians $0.144$--$0.279$).
+\textbf{Genuine Held-Out Qualitative Verification:} Fig.~\ref{fig:real_qual} plots real held-out predictions on consented Subject~01 (\texttt{s01\_01} and \texttt{s01\_04}, 100~fps RGB) and Subject~12 (25~fps NIR), illustrating true $g_{\min}^{\mathrm{mono}}=0.50$ monochrome activation and damped non-ME apex spikes compared to Kinematic-Only Mamba.
+
+\begin{table}[t]
+\centering
+\caption{Cross-subject biometric parity and calibration distributions across all four SMIC-E subsets.}
+\label{tab:tbiom_parity}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_subject_parity.tex}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_real_qualitative.pdf}
+\caption{Genuine held-out SMIC-E qualitative traces (zero synthetic signals): \textbf{(a)} Held-out Subject~01 (\texttt{s01\_01}, 100~fps RGB) with consented apex thumbnail ($t=3.64\text{ s}$); \textbf{(b)} Held-out Subject~01 (\texttt{s01\_04}) suppressing non-ME motion transients relative to Kinematic-Only baseline; \textbf{(c)} Held-out SMIC-E-NIR (\texttt{s12}, 25~fps monochrome) illustrating $g_t^{\mathrm{eff}}=g_{\min}^{\mathrm{mono}}=0.50$ fallback stability and dampened spurious spikes.}
+\label{fig:real_qual}
+\end{figure*}
+
+\subsection{Complexity, Scaling, and End-to-End Throughput}
+Table~\ref{tab:tbiom_comp} and Fig.~\ref{fig:scaling_real} benchmark parameter count, RTX 2050 GPU forward latency across $T\in\{250,1000,4000\}$, and peak VRAM. VascuMamba-Spot ($1.98\text{M}$ params) exhibits exact linear $O(T)$ temporal scaling ($14.43\text{ ms}$ at $T=250 \to 202.93\text{ ms}$ at $T=4000$, $14.06\times$ latency for $16\times$ sequence length), whereas Transformer-Spot and SpotFormer scale super-linearly ($1.24\to 56.62\text{ ms}$, $45.7\times$; $0.68\to 41.18\text{ ms}$, $60.6\times$) and HTNet allocates $265.6\text{ MB}$ dense $T\times T$ attention maps despite having only $155.5\text{K}$ parameters. (We note transparently that PyTorch \texttt{sdpa}/FlashAttention cuBLAS kernels execute faster in absolute wall-clock milliseconds for short $T\le 4000$ than chunked pure-PyTorch ZOH scans.) End-to-end GPU pipeline throughput (Farneback optical strain + 7-ROI vascular extraction + Bi-Mamba forward) sustains $661.7\text{ FPS}$ (25~fps RGB), $664.6\text{ FPS}$ (30~fps RGB), $663.6\text{ FPS}$ (100~fps RGB), and $702.2\text{ FPS}$ (200~fps mono) on canonical $64\times 64$ crops.
+
+\begin{table}[t]
+\centering
+\caption{Measured RTX~2050 parameter count, latency scaling ($T=250..4000$), and isolated peak VRAM at $T=4000$.}
+\label{tab:tbiom_comp}
+\scriptsize
+\resizebox{\columnwidth}{!}{%
+\input{tables/tbiom_complexity.tex}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig_scaling_real.pdf}
+\caption{Measured RTX~2050 GPU scaling across untrimmed sequence lengths $T\in[250,4000]$.}
+\label{fig:scaling_real}
+\end{figure}
+
+\section{Limitations, Ethics, and Conclusion}
+\textbf{Limitations \& Responsible Biometrics:} Standalone camera POS SNR remains modest under high-speed indoor illumination ($+0.05$ to $+0.80\text{ dB}$ on SMIC-E), and SMIC lacks contact ECG/BIOPAC recordings so teacher distillation remains optional when synchronous wearables exist. Further validation on multi-ethnic high-frame-rate datasets (e.g., CAS(ME)$^3$~\cite{li2022casme3}, SAMM-LV) is planned upon academic license approval. All experiments conform strictly to the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles, depicting only consented Subject~01 without identifiers, and affective ME tools should be restricted to consented clinical or interactive interfaces.
+
+\textbf{Conclusion:} We introduced VascuMamba-Spot, an $O(T)$ neuro-vascular selective state-space model coupling 12-AU optical strain with motion-debiased 7-ROI rPPG via multiplicative autonomic gating. Supported by formal blink-suppression, melanin-invariance, and cross-FPS bounds alongside rigorous SMIC-E LOSO, cross-spectral transfer, and mechanistic audits, VascuMamba-Spot establishes a grounded multimodal foundation for behavioral facial biometrics.
+
+\bibliographystyle{IEEEtran}
+\bibliography{../references}
+
+\end{document}

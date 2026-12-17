@@ -1,0 +1,25 @@
+\begin{tabular}{llcccccc}
+\toprule
+Dataset & Method & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{STR\text{-}F1}\uparrow$ & $\mathrm{FP}_{\mathrm{ME}}\downarrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{UAR}\uparrow$ & $\mathrm{ECE}\downarrow$ \\
+\midrule
+SMIC-E-long (100 fps) & HTNet~\cite{wanghtnet2024} & 0.000 & 0.000 & \textbf{0.31} & 0.197 & 0.242 & 0.290 \\
+SMIC-E-long (100 fps) & SpotFormer~\cite{dengspotformer2024} & 0.007 & 0.000 & 0.50 & \textbf{0.292} & 0.307 & 0.410 \\
+SMIC-E-long (100 fps) & LSSNet~\cite{yulssnet2021} & \textbf{0.049} & 0.000 & 2.94 & 0.154 & 0.281 & 0.281 \\
+SMIC-E-long (100 fps) & \textbf{VascuMamba-Spot (Ours)} & 0.027 & \textbf{0.023} & 1.50 & 0.197 & \textbf{0.352} & \textbf{0.186} \\
+\midrule
+SMIC-E-HS (100 fps) & SpotFormer~\cite{dengspotformer2024} & 0.003 & 0.000 & \textbf{0.31} & 0.158 & 0.266 & 0.382 \\
+SMIC-E-HS (100 fps) & HTNet~\cite{wanghtnet2024} & 0.066 & 0.048 & 2.50 & 0.232 & 0.250 & 0.333 \\
+SMIC-E-HS (100 fps) & LSSNet~\cite{yulssnet2021} & 0.106 & 0.058 & 3.81 & \textbf{0.261} & \textbf{0.380} & 0.305 \\
+SMIC-E-HS (100 fps) & \textbf{VascuMamba-Spot (Ours)} & \textbf{0.179} & \textbf{0.079} & 3.69 & 0.210 & 0.270 & \textbf{0.225} \\
+\midrule
+SMIC-E-NIR (25 fps Mono) & LSSNet~\cite{yulssnet2021} & 0.210 & 0.203 & 2.75 & 0.257 & 0.361 & 0.285 \\
+SMIC-E-NIR (25 fps Mono) & HTNet~\cite{wanghtnet2024} & 0.182 & 0.075 & 2.12 & 0.266 & 0.311 & 0.270 \\
+SMIC-E-NIR (25 fps Mono) & SpotFormer~\cite{dengspotformer2024} & 0.000 & 0.000 & \textbf{0.00} & 0.300 & 0.425 & 0.413 \\
+SMIC-E-NIR (25 fps Mono) & DiffME~\cite{phamdiffme2026} & 0.000 & 0.000 & 2.00 & 0.258 & 0.351 & 0.527 \\
+SMIC-E-NIR (25 fps Mono) & BiGRU-Spot & 0.194 & 0.053 & 4.50 & 0.301 & 0.431 & 0.294 \\
+SMIC-E-NIR (25 fps Mono) & Transformer-Spot & 0.140 & 0.036 & 8.12 & \textbf{0.379} & \textbf{0.456} & 0.324 \\
+SMIC-E-NIR (25 fps Mono) & Kin.-Only Mamba & 0.239 & 0.223 & 4.88 & 0.255 & 0.280 & 0.250 \\
+SMIC-E-NIR (25 fps Mono) & Vasc.-Only Mamba & 0.010 & 0.010 & 2.62 & 0.330 & 0.430 & \textbf{0.201} \\
+SMIC-E-NIR (25 fps Mono) & \textbf{VascuMamba-Spot (Ours)} & \textbf{0.243} & \textbf{0.235} & 6.00 & 0.287 & 0.334 & 0.280 \\
+\bottomrule
+\end{tabular}

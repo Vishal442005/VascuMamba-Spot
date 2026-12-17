@@ -136,3 +136,41 @@ def test_end_to_end_synthetic_loso_and_nms(tmp_path: Path) -> None:
     gate = np.ones(seq_len, dtype=np.float32)
     decoded = decode_and_nms_predictions(apex, bounds, cls_logits, gate, fps=fps)
     assert len(decoded) == 1 and decoded[0].expr_type == "ME"
+
+
+def test_parse_smic_sensor_isolation(tmp_path: Path) -> None:
+    """Verify parse_smic never cross-resolves VIS/NIR into HS_long image directories."""
+    import pandas as pd
+
+    from vascumamba_spot.data.parsers import parse_smic
+
+    for sub_folder, prefix, count in [
+        ("HS_long/SMIC-HS-E/s20/s20_ne_01", "hs", 20),
+        ("VIS_long/SMIC_VIS_E/VIS/s20/s20_ne_01", "vis", 5),
+        ("NIR_long/SMIC-NIR-E/NIR/s20/s20_ne_01", "nir", 5),
+    ]:
+        d = tmp_path / sub_folder
+        d.mkdir(parents=True, exist_ok=True)
+        for i in range(count):
+            (d / f"{prefix}_{i:05d}.jpg").write_bytes(b"jpg")
+
+    pd.DataFrame(
+        [{"Subject": 20, "Filename": "s20_ne_01", "FirstF": 100, "OnsetF": 102, "OffsetF": 104, "Emotion": "negative"}]
+    ).to_excel(tmp_path / "VIS_long/SMIC_VIS_E_annotation.xlsx", index=False)
+    pd.DataFrame(
+        [
+            {
+                "Subject": 20,
+                "Filename": "s20_ne_01",
+                "FirstF NIR": 200,
+                "OnsetF NIR": 201,
+                "OffsetF NIR": 203,
+                "Emotion": "negative",
+            }
+        ]
+    ).to_excel(tmp_path / "NIR_long/SMIC-NIR-E_annotation.xlsx", index=False)
+
+    vis_recs = parse_smic(tmp_path, sensor="vis")
+    nir_recs = parse_smic(tmp_path, sensor="nir")
+    assert len(vis_recs) == 1 and "VIS_long" in vis_recs[0].video_path and vis_recs[0].num_frames == 5
+    assert len(nir_recs) == 1 and "NIR_long" in nir_recs[0].video_path and nir_recs[0].num_frames == 5

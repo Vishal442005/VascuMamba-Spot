@@ -1,0 +1,53 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.58in]{geometry}
+\usepackage{amsmath}
+\usepackage{parskip}
+\setlength{\parskip}{4pt}
+\usepackage{hyperref}
+
+\begin{document}
+\begin{flushright}
+Vishal Chandel\\
+Jawaharlal Nehru Government Engineering College (JNGEC)\\
+Sundernagar, Himachal Pradesh, India\\
+Email: chandelvishal445@gmail.com\\
+Date: December 17, 2026
+\end{flushright}
+
+\vspace{1em}
+\textbf{To: The Editor-in-Chief and Associate Editors}\\
+\textit{IEEE Transactions on Biometrics, Behavior, and Identity Science (T-BIOM)}
+
+\vspace{1em}
+\textbf{Subject:} Submission of Original Regular Paper --- ``VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition''
+
+\vspace{1em}
+Dear Editors,
+
+We are pleased to submit our original manuscript, \textbf{``VascuMamba-Spot: Continuous-Time Autonomic-Gated Neuro-Vascular and Kinematic Selective State-Space Modeling for Micro-Expression Spotting and Recognition,''} for consideration as a Regular Paper (within the 10-page double-column limit) in \textit{IEEE Transactions on Biometrics, Behavior, and Identity Science (T-BIOM)}.
+
+This manuscript fits squarely within the core scope of \textit{IEEE T-BIOM}---specifically the fusion of \textbf{behavioral facial micro-dynamics} with \textbf{contactless physiological sensing (rPPG/BCG)} and \textbf{cross-spectral RGB/Near-Infrared (NIR) identity-disjoint biometric robustness}. While contemporary visual Mamba architectures (MicroMamba, AMMSM, MERba, MambaMER) and Transformer/TCN spotters (SpotFormer, HTNet, LSSNet, DiffME) rely exclusively on surface kinematics, spontaneous facial micro-expressions are severely confounded by un-aroused eyeblinks and rigid head jitter, while camera-extracted skin-color traces are corrupted by muscle deformation leakage.
+
+Our key contributions include:
+\begin{enumerate}
+  \item \textbf{Multiplicative Neuro-Vascular Selective SSM:} A bidirectional $O(T)$ Mamba encoder driven by a fused Triton GPU kernel where 7-ROI motion-debiased rPPG arousal (cleaned via a learned Motion-Orthogonal Noise Cancellation module, $\mathrm{MNCFilter}$) multiplicatively scales continuous physical-time Zero-Order Hold (ZOH) steps ($\Delta_t^{\mathrm{kin}}$) and input projections ($B_t^{\mathrm{kin}}$) over 12-AU Cauchy optical strain tensors.
+  \item \textbf{Formal Physiological \& Spectral-Invariance Bounds:} We prove exponential blink suppression under bounded duration and gate floor $g_{\min}>0$, first-order melanin/illumination invariance, and $O(1/f_s)$ continuous-time ZOH discretization invariance across heterogeneous sensors ($25$--$200\text{ fps}$), complemented by a calibrated monochrome/NIR fallback ($g_{\min}^{\mathrm{mono}}=0.50$).
+  \item \textbf{Comprehensive Subject-Disjoint SMIC-E \& Stress Audits:} Under strictly subject-disjoint Leave-One-Subject-Out (LOSO) evaluation across all four SMIC-E regimes (\texttt{SMIC-E-long}, \texttt{SMIC-E-HS}, \texttt{SMIC-E-VIS}, \texttt{SMIC-E-NIR}), sixteen comparative baselines, ten ablations with Holm--Bonferroni Wilcoxon tests, subject-disjoint cross-spectral/cross-FPS transfer (\texttt{VIS}$\leftrightarrow$\texttt{NIR}, \texttt{HS}$\to$\texttt{VIS}), physiological noise stress curves, and per-subject parity audits, VascuMamba-Spot establishes consistent advantages in spotting accuracy, calibration ($\mathrm{ECE}$), and false-positive suppression.
+\end{enumerate}
+
+\textbf{Confirmations \& Ethics Statement:}
+\begin{itemize}
+  \item This manuscript is original, unpublished elsewhere, and not under review by any other journal or conference.
+  \item Experiments strictly adhere to the University of Oulu SMIC License Agreement (v.25.02.2022) and EU GDPR principles; visual pixel-level walkthrough figures show only consented Subject~01 without personal identifiers, and raw dataset frames are never redistributed.
+  \item All source code, deterministic training/evaluation scripts, unit tests, and automated LaTeX table builders are publicly archived at \url{https://github.com/Vishal442005/VascuMamba-Spot}.
+\end{itemize}
+
+\textbf{Suggested EDICS:} \texttt{BIO-FACE} (Face Recognition / Behavioral Biometrics), \texttt{BIO-PHYS} (Physiological Biometrics / rPPG), \texttt{BEH-AFF} (Affective Behavior \& Micro-Expression Analysis), \texttt{BIO-MULT} (Multimodal \& Cross-Spectral Biometrics).
+
+Thank you for your time and consideration.
+
+\vspace{1em}
+Sincerely,\\[1.2em]
+Vishal Chandel\\
+JNGEC Sundernagar, Himachal Pradesh, India
+\end{document}

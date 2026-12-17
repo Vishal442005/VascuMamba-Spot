@@ -1,0 +1,20 @@
+\begin{tabular}{llcccc}
+\toprule
+Subject-Disjoint Transfer & Method & $\mathrm{F1}_{\mathrm{ME}}\uparrow$ & $\mathrm{UF1}\uparrow$ & $\mathrm{UAR}\uparrow$ & $\mathrm{ECE}\downarrow$ \\
+\midrule
+VIS (25 fps RGB) $\to$ NIR (25 fps Mono) & LSSNet~\cite{yulssnet2021} & \textbf{0.257} & 0.214 & 0.274 & 0.335 \\
+VIS (25 fps RGB) $\to$ NIR (25 fps Mono) & SpotFormer~\cite{dengspotformer2024} & 0.000 & 0.074 & 0.120 & 0.656 \\
+VIS (25 fps RGB) $\to$ NIR (25 fps Mono) & Kin.-Only Mamba & 0.156 & 0.282 & 0.292 & \textbf{0.251} \\
+VIS (25 fps RGB) $\to$ NIR (25 fps Mono) & \textbf{VascuMamba-Spot (Ours)} & 0.230 & \textbf{0.382} & \textbf{0.451} & 0.281 \\
+\midrule
+NIR (25 fps Mono) $\to$ VIS (25 fps RGB) & LSSNet~\cite{yulssnet2021} & 0.113 & 0.187 & 0.276 & 0.308 \\
+NIR (25 fps Mono) $\to$ VIS (25 fps RGB) & SpotFormer~\cite{dengspotformer2024} & 0.000 & 0.258 & 0.333 & 0.568 \\
+NIR (25 fps Mono) $\to$ VIS (25 fps RGB) & Kin.-Only Mamba & \textbf{0.202} & 0.219 & 0.297 & \textbf{0.238} \\
+NIR (25 fps Mono) $\to$ VIS (25 fps RGB) & \textbf{VascuMamba-Spot (Ours)} & 0.187 & \textbf{0.291} & \textbf{0.338} & 0.305 \\
+\midrule
+HS (100 fps RGB) $\to$ VIS (25 fps RGB) & LSSNet~\cite{yulssnet2021} & 0.143 & 0.204 & 0.300 & 0.243 \\
+HS (100 fps RGB) $\to$ VIS (25 fps RGB) & SpotFormer~\cite{dengspotformer2024} & 0.000 & 0.261 & 0.323 & 0.463 \\
+HS (100 fps RGB) $\to$ VIS (25 fps RGB) & Kin.-Only Mamba & \textbf{0.163} & 0.189 & 0.285 & 0.272 \\
+HS (100 fps RGB) $\to$ VIS (25 fps RGB) & \textbf{VascuMamba-Spot (Ours)} & 0.126 & \textbf{0.264} & \textbf{0.374} & \textbf{0.169} \\
+\bottomrule
+\end{tabular}
