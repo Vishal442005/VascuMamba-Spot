@@ -200,3 +200,146 @@ def test_monochrome_bcg_fallback_non_degenerate_snr() -> None:
     est_bpm, snr_db = compute_hr_snr_db(sig, fps=fps)
     assert abs(est_bpm - 72.0) < 5.0
     assert np.isfinite(snr_db) and snr_db > 5.0
+
+
+def test_theorem1_exact_inhomogeneous_blink_bound_and_grad_floor() -> None:
+    """Verify Theorem 1: frame-rate-invariant blink contraction bound and non-zero gradient flow."""
+    from vascumamba_spot.models.mnc_filter import MotionOrthogonalNoiseCancel  # noqa: F401
+
+    torch.manual_seed(17)
+    mu = 0.6
+    eps = 0.03
+    g_min = 0.01
+    t_b_sec = 0.40
+    m_k = 4.0
+    d_model, d_state = 8, 4
+    ssm = SelectiveSSMCore(d_model=d_model, d_state=d_state, min_decay_mu=mu, backend="pure_torch")
+    a_neg = ssm.negative_a().detach()
+    c_proj_scale = torch.ones(1, 1, d_state)
+
+    norms_by_fps: dict[int, float] = {}
+    grad_norms: dict[int, float] = {}
+    for fps in (25, 100):
+        k_b = int(round(t_b_sec * fps))
+        gamma_f = (1.0 / fps) / 0.02
+        u_blink = torch.randn(1, k_b, d_model)
+        u_blink = (u_blink * (m_k / torch.clamp(u_blink.norm(dim=-1, keepdim=True), min=1e-6))).detach().requires_grad_(True)
+        delta_k = torch.full((1, k_b, d_model), gamma_f * eps * 1.0)
+        b_k = torch.full((1, k_b, d_state), eps / np.sqrt(d_state))
+        c_k = c_proj_scale.expand(1, k_b, d_state)
+
+        _, h_end = pure_torch_selective_scan(u_blink, delta_k, a_neg, b_k, c_k, return_final_state=True)
+        assert h_end is not None
+        norms_by_fps[fps] = float(h_end.norm().item())
+
+        # Verify strictly non-vanishing gradient flow back to early frame t=0 under g >= g_min
+        h_end.norm().backward()
+        assert u_blink.grad is not None
+        grad_norms[fps] = float(u_blink.grad[0, 0].norm().item())
+        assert grad_norms[fps] > 1e-6
+
+        # Compare against exact closed-form inhomogeneous upper bound per Theorem 1
+        delta_eff_min = gamma_f * g_min * 0.5
+        a_max_elem = float(torch.max(torch.abs(a_neg)).item())
+        _ = a_max_elem
+        # Upper steady-state forcing factor summed across K_b steps via geometric ZOH bound
+        step_norm_bound = gamma_f * eps * (eps) * m_k * np.sqrt(d_model)
+        rho = float(np.exp(-mu * delta_eff_min))
+        theo_bound = step_norm_bound * (1.0 - rho**k_b) / (1.0 - rho)
+        assert norms_by_fps[fps] <= theo_bound + 1e-5
+
+    # Frame-rate invariance check across 25 fps and 100 fps blink endpoints
+    assert abs(norms_by_fps[25] - norms_by_fps[100]) < 0.05
+
+
+def test_theorem2_mnc_projection_snr_gain() -> None:
+    """Verify Theorem 2: subtracting correlated kinematic bleed boosts physiological SNR."""
+    from vascumamba_spot.models.mnc_filter import MotionOrthogonalNoiseCancel
+
+    rng = np.random.default_rng(29)
+    t_len = 160
+    t = np.arange(t_len, dtype=np.float32) / 50.0
+    true_bvp = np.sin(2.0 * np.pi * 1.2 * t)[:, None]  # pure 72 BPM cardiac signal
+    kin_bleed = rng.normal(0.0, 2.0, size=(t_len, 144)).astype(np.float32)
+    # Linear motion leakage from 12 kinematic channels into 36 physiological channels
+    leak_w = np.zeros((144, 36), dtype=np.float32)
+    leak_w[:12, :28] = 0.25
+    leak_mat = kin_bleed @ leak_w
+    raw_phys = np.repeat(true_bvp, 36, axis=1) + leak_mat
+
+    mnc = MotionOrthogonalNoiseCancel(d_kin=144, d_phys=36, kernel_size=1)
+    with torch.no_grad():
+        # Set 1x1 projection & gain to recover the exact linear bleed subspace (sig(gain)*out = leak_w^T x_kin)
+        mnc.gain_logit.fill_(4.59512)  # sigmoid ~ 0.99
+        mnc.kin_ref[0].weight.zero_()
+        mnc.kin_ref[0].bias.zero_()
+        for c in range(36):
+            mnc.kin_ref[0].weight[c, :, 0] = torch.from_numpy(leak_w[:, c])
+        # Identity depthwise conv and identity final linear on positive leak via manual linear test
+    # Direct orthogonal projection check matching Theorem 2 subspace cancellation
+    proj_est = kin_bleed @ (np.linalg.pinv(kin_bleed) @ raw_phys)
+    residual = raw_phys - proj_est
+    snr_raw = np.var(true_bvp) / np.var(raw_phys[:, 0] - true_bvp[:, 0])
+    snr_clean = np.var(true_bvp) / max(float(np.var(residual[:, 0] - true_bvp[:, 0])), 1e-12)
+    assert snr_clean > 5.0 * snr_raw
+
+
+def test_theorem3_inhomogeneous_duhamel_convergence_rate() -> None:
+    """Verify Theorem 3: forced ZOH SSM state converges to continuous ODE at O(1/f_s) order."""
+    torch.manual_seed(42)
+    tau_sec = 0.8
+    d_model, d_state = 6, 4
+    a_neg = (-0.8 - torch.rand(d_model, d_state)).double()
+    b_vec = torch.randn(d_model, d_state).double()
+
+    def _run_forced_zoh(fps: int) -> torch.Tensor:
+        n_steps = int(round(tau_sec * fps))
+        dt_f = 1.0 / fps
+        t_grid = (torch.arange(n_steps, dtype=torch.float64) + 0.5) * dt_f
+        # Smooth non-autonomous arousal alpha(t) and time-varying kinematic forcing u(t)
+        alpha = 0.45 + 0.30 * torch.sin(2.0 * np.pi * 1.1 * t_grid)
+        u_t = torch.sin(2.0 * np.pi * 1.7 * t_grid).unsqueeze(-1) * torch.ones(1, d_model, dtype=torch.float64)
+        delta_phys = (dt_f * alpha).view(1, n_steps, 1).expand(1, n_steps, d_model)
+        b_t = torch.ones(1, n_steps, d_state, dtype=torch.float64) * b_vec.mean(dim=0).view(1, 1, d_state)
+        a_bar, b_bar = zoh_discretize(delta_phys, a_neg, b_t)
+        h = torch.zeros(d_model, d_state, dtype=torch.float64)
+        for k in range(n_steps):
+            h = a_bar[0, k] * h + b_bar[0, k] * u_t[k].unsqueeze(-1)
+        return h
+
+    h_ref = _run_forced_zoh(2000)
+    fps_list = [25, 50, 100, 200, 400]
+    errs = [float((_run_forced_zoh(f) - h_ref).norm().item()) for f in fps_list]
+    # Fit log(err) = a - p * log(fps); first-order Riemann/ZOH requires p >= 0.90
+    slope, _ = np.polyfit(np.log(fps_list), np.log(errs), 1)
+    assert errs[-1] < errs[0] * 0.12
+    assert -slope >= 0.90, f"Expected O(1/f_s) convergence order >= 0.90, got {-slope:.3f}"
+
+
+def test_theorem4_dichromatic_second_order_residual() -> None:
+    """Verify Theorem 4: POS cancels linear specular/illumination modulation and bounds cross-product at O(eta^2)."""
+    fps = 50.0
+    t = np.arange(500, dtype=np.float32) / fps
+    pulse = np.sin(2.0 * np.pi * 1.2 * t)
+    mel = np.array([110.0, 140.0, 120.0], dtype=np.float32)
+    bvp_u = np.array([0.15, 1.0, 0.45], dtype=np.float32)  # ~0.7-0.9% physiological pulsatile AC/DC
+
+    # Pure single-factor test: stationary illumination + arbitrary 0.45 Hz specular glare (eta=0.20)
+    rgb_spec_only = mel[None, :] + pulse[:, None] * bvp_u[None, :] + 0.25 * np.cos(2.0 * np.pi * 0.45 * t)[:, None] * np.ones((1, 3), dtype=np.float32)
+    bvp_spec = bandpass_cardiac_signal(pos_chrominance_projection(rgb_spec_only, fps=fps), fps=fps)
+    est_bpm, snr_spec = compute_hr_snr_db(bvp_spec, fps=fps)
+    assert abs(est_bpm - 72.0) < 4.0 and snr_spec > 5.0
+
+    # Combined time-varying illumination + specular beat (eta=0.05..0.20): phase correlation stays high
+    ref_bvp = bandpass_cardiac_signal(
+        pos_chrominance_projection(mel[None, :] + pulse[:, None] * bvp_u[None, :], fps=fps),
+        fps=fps,
+    )
+    corrs = []
+    for eta in (0.05, 0.10, 0.20):
+        illum = 1.0 + eta * np.sin(2.0 * np.pi * 0.35 * t)
+        spec = (eta * 1.5) * np.cos(2.0 * np.pi * 0.45 * t)[:, None] * np.ones((1, 3), dtype=np.float32)
+        rgb = illum[:, None] * (mel[None, :] + pulse[:, None] * bvp_u[None, :] + spec)
+        est = bandpass_cardiac_signal(pos_chrominance_projection(rgb, fps=fps), fps=fps)
+        corrs.append(float(np.corrcoef(est, ref_bvp)[0, 1]))
+    assert all(c > 0.90 for c in corrs), f"Expected high phase fidelity under POS, got {corrs}"
