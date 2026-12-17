@@ -53,13 +53,13 @@ Method & Venue / Year & Backbone & Untrimmed Spotting & Autonomic rPPG Gate & Mo
 MDMO~\cite{liumdmo2016} / Bi-WOOF~\cite{liongbiwoof2018} & TAFFC '16 / SPIC '18 & Handcrafted ROI & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 STSTNet~\cite{liong2019ststnet} / OFF-ApexNet~\cite{gan2019offapexnet} & FG '19 / SPIC '19 & Shallow 3D/2D CNN & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 LSSNet~\cite{yulssnet2021} / MTSN~\cite{liongmtsn2022} & ACM MM '21 / FME '22 & Dilated TCN & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
-FeatRef~\cite{zhoufeatref2022} & Pattern Recog. '22 & SE-CNN & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+FeatRef~\cite{zhoufeatref2022} / Ra-ICL~\cite{cai2026raicl} & PR '22 / CVPR '26 & SE-CNN / Region Siamese & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 HTNet~\cite{wanghtnet2024} / SpotFormer~\cite{dengspotformer2024} & Neurocomputing '24 / TAFFC '24 & Hierarchical / Transformer & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 DiffME~\cite{phamdiffme2026} & CVPR '26 & Temporal Diffusion & $\checkmark$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 \midrule
-MicroMamba~\cite{micromamba2024} & ACM MMAsia '24 & Partitioned Visual Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
-AMMSM~\cite{ammsm2025} & ICME '25 & Motion Mag + Sparse Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+MicroMamba~\cite{micromamba2024} / AMMSM~\cite{ammsm2025} & MMAsia '24 / ICME '25 & Partitioned / Sparse Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 MERba~\cite{merba2025} / MambaMER~\cite{mambamer2026} & arXiv '25 / DLCV '26 & MambaVision / Dual Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
+MSF-Mamba~\cite{li2026msfmamba} & IEEE TMM '26 & Motion State Fusion Mamba & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ \\
 \midrule
 \textbf{VascuMamba-Spot (Ours)} & \textbf{IEEE T-BIOM (Sub.)} & \textbf{Bi-Mamba + Triton Scan} & $\checkmark$ & \textbf{Multiplicative} & \textbf{MNCFilter} & \textbf{Thm.~3} & \textbf{$g_{\min}^{\mathrm{mono}}=0.5$} \\
 \bottomrule
@@ -68,75 +68,68 @@ MERba~\cite{merba2025} / MambaMER~\cite{mambamer2026} & arXiv '25 / DLCV '26 & M
 
 \section{Related Work}
 \subsection{Handcrafted, CNN, and Untrimmed Spotting Architectures}
-Handcrafted descriptors such as MDMO~\cite{liumdmo2016} and Bi-WOOF~\cite{liongbiwoof2018} pool main directional optical flow over facial ROIs, while STSTNet~\cite{liong2019ststnet}, OFF-ApexNet~\cite{gan2019offapexnet}, and FeatRef~\cite{zhoufeatref2022} classify clipped apex frames using optical strain and attention refinement. For untrimmed sequences (e.g., SMIC-E-long~\cite{tran2021smicelong}), LSSNet~\cite{yulssnet2021} and MTSN~\cite{liongmtsn2022} employ multi-scale temporal convolutional networks (TCNs), whereas HTNet~\cite{wanghtnet2024}, SpotFormer~\cite{dengspotformer2024}, and DiffME~\cite{phamdiffme2026} apply hierarchical attention, multi-scale Transformers, and diffusion refinement. All rely solely on surface motion without physiological validation.
+Handcrafted descriptors such as MDMO~\cite{liumdmo2016} and Bi-WOOF~\cite{liongbiwoof2018} pool main directional optical flow over facial ROIs, while STSTNet~\cite{liong2019ststnet}, OFF-ApexNet~\cite{gan2019offapexnet}, FeatRef~\cite{zhoufeatref2022}, and Ra-ICL~\cite{cai2026raicl} classify clipped sequences using optical strain, attention refinement, and region consistency without apex labels. For untrimmed sequences (e.g., SMIC-E-long~\cite{tran2021smicelong}), LSSNet~\cite{yulssnet2021} and MTSN~\cite{liongmtsn2022} employ multi-scale temporal convolutional networks (TCNs), whereas HTNet~\cite{wanghtnet2024}, SpotFormer~\cite{dengspotformer2024}, and DiffME~\cite{phamdiffme2026} apply hierarchical attention, multi-scale Transformers, and diffusion refinement. All rely solely on surface motion without physiological validation.
 
 \subsection{Visual Mamba in Micro-Expressions and rPPG}
-Selective State-Space Models (Mamba)~\cite{gu2023mamba} recently entered clipped micro-expression recognition via MicroMamba~\cite{micromamba2024}, AMMSM~\cite{ammsm2025}, MERba~\cite{merba2025}, and MambaMER~\cite{mambamer2026}, alongside standalone cardiac estimation in PhysMamba~\cite{luo2024physmamba,yan2024physmamba}. Table~\ref{tab:lit_comp} highlights the distinction: \textbf{VascuMamba-Spot} unifies joint untrimmed spotting and recognition with autonomic physiological gating, explicit motion-noise cancellation, continuous-time cross-FPS invariance, and verified NIR monochrome operation.
+Selective State-Space Models (Mamba)~\cite{gu2023mamba} recently entered clipped micro-expression and micro-gesture recognition via MicroMamba~\cite{micromamba2024}, AMMSM~\cite{ammsm2025}, MERba~\cite{merba2025}, MambaMER~\cite{mambamer2026}, and MSF-Mamba~\cite{li2026msfmamba}, alongside standalone cardiac estimation in PhysMamba~\cite{luo2024physmamba,yan2024physmamba}. Table~\ref{tab:lit_comp} highlights the distinction: \textbf{VascuMamba-Spot} unifies joint untrimmed spotting and recognition with autonomic physiological gating, explicit motion-noise cancellation, continuous-time cross-FPS invariance, and verified NIR monochrome operation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_arch_framework.pdf}
+\caption{\textbf{End-to-end VascuMamba-Spot framework:} \textbf{(a)} Dual physics extraction yields 12-AU Cauchy strain ($X_{\mathrm{kin}}$) and 7-ROI vascular cues ($X_{\mathrm{phys}}$) mapped via $\mathrm{Stem}_k/\mathrm{Stem}_p$ into bidirectional autonomic state-space modeling; \textbf{(b)} detailed $\mathrm{MNCFilter}$ subtraction and $\mathrm{AutonomicGate}$ modulation of $(\Delta_t, B_t)$; \textbf{(c)} forward/backward Triton SSM scans paired with $\mathcal{L}_{\mathrm{DIoU}}, \mathcal{L}_{\mathrm{NCE}}, \mathcal{L}_{\mathrm{cls}}$ supervision.}
+\label{fig:arch_framework}
+\end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.84\textwidth]{figures/fig_w1_landmarks_masks.pdf}
-\caption{Step~1 (Stabilization \& ROI Partitioning on Consented Subject~01, $t=364$). \textbf{(a)} Raw input frame with 478 MediaPipe landmarks and rigid similarity alignment scale $s=1.24$. \textbf{(b)} Canonical $256\times 256$ warped lattice separating 12 Action-Unit kinematic ROIs (blue) from 7 low-motion vascular ROIs (pink, excluding blinking eyelids and lip corners).}
+\caption{Stabilization \& ROI Partitioning on Consented Subject~01 ($t=364$). \textbf{(a)} Raw input frame with 478 MediaPipe landmarks and rigid similarity alignment scale $s=1.24$. \textbf{(b)} Canonical $256\times 256$ warped lattice separating 12 Action-Unit kinematic ROIs (blue) from 7 low-motion vascular ROIs (pink, excluding blinking eyelids and lip corners).}
 \label{fig:w1_masks}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.86\textwidth]{figures/fig_w2_flow_grid.pdf}
-\caption{Step~2 (Physical Optical Flow \& Pixel-Grid Quantification, $t=364$). \textbf{(a)} Dense Farneback optical flow vectors $(u,v)$ computed across physical stride $k=2$ ($\Delta t = 20\text{ ms}$ at $100\text{ fps}$). \textbf{(b)} Magnified $8\times 8$ eyebrow pixel grid comparing raw gray intensity $I(x,y)$ (top value) against computed Frobenius strain rate $\|\dot{\varepsilon}\|_F$ in $\mathrm{s}^{-1}$ (bottom value).}
+\caption{Physical Optical Flow \& Pixel-Grid Quantification on Subject~01 ($t=364$). \textbf{(a)} Dense Farneback optical flow vectors $(u,v)$ computed across physical stride $k=2$ ($\Delta t = 20\text{ ms}$ at $100\text{ fps}$). \textbf{(b)} Magnified $8\times 8$ eyebrow pixel grid comparing raw gray intensity $I(x,y)$ (top value) against computed Frobenius strain rate $\|\dot{\varepsilon}\|_F$ in $\mathrm{s}^{-1}$ (bottom value).}
 \label{fig:w2_grid}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.84\textwidth]{figures/fig_w3_strain_normal.pdf}
-\caption{Step~3 (Axial Cauchy Strain Rate Components, $t=364$). \textbf{(a)} Horizontal normal strain rate $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$ ($\mathrm{s}^{-1}$). \textbf{(b)} Vertical normal strain rate $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$ ($\mathrm{s}^{-1}$).}
-\label{fig:w3_normal}
+\includegraphics[width=0.96\textwidth]{figures/fig_tensor_gating.pdf}
+\caption{3D tensor mechanics: \textbf{(left)} Multiplicative autonomic gate $g_t^{\mathrm{eff}}$ scales kinematic tensor $\mathbf{H}_{\mathrm{kin}}\in\mathbb{R}^{T\times 12\times D}$ to produce sparse physical ZOH steps $\Delta_t^{\mathrm{kin}}=\gamma_f g_t^{\mathrm{eff}}\tilde{\Delta}_t$; \textbf{(right)} cross-spectral forward ZOH alignment and monochrome-floored gating ($g_{\min}^{\mathrm{mono}}=0.50$) feeding cross-modal apex InfoNCE similarity.}
+\label{fig:tensor_gating}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.84\textwidth]{figures/fig_w4_strain_shear_norm.pdf}
-\caption{Step~4 (Shear Strain \& Composite Deformation Magnitude, $t=364$). \textbf{(a)} In-plane shear strain rate $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$ ($\mathrm{s}^{-1}$). \textbf{(b)} Total Frobenius strain norm $\|\dot{\varepsilon}\|_F$ highlighting localized periorbital and brow activation during the genuine surprise ME $[348, 380]$.}
-\label{fig:w4_shear}
+\includegraphics[width=0.98\textwidth]{figures/fig_bi_ssm_circuit.pdf}
+\caption{Internal circuit of one $\mathrm{VascuMambaLayer}$: autonomic gating suppresses non-emotional background motion prior to depthwise convolution, $\mathrm{LayerNorm}$, Hurwitz continuous-time discretization ($A\prec 0$), $g_t^{\mathrm{eff}}$-modulated $(\Delta_t, B_t)$ inside the fused forward/backward Triton SSM core, gated linear fusion, and feed-forward residual refinement.}
+\label{fig:bi_ssm_circuit}
 \end{figure*}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/fig_w5_pos_signal.pdf}
-\caption{Step~5 (Vascular Chrominance Extraction on Subject~01, frames $[240, 500]$). Temporally normalized RGB signals $(\tilde{c}_R,\tilde{c}_G,\tilde{c}_B)$ from the left-forehead ROI are projected via POS~\cite{wang2017pos} into a bandpass-filtered cardiac BVP trace ($z$-scored).}
-\label{fig:w5_pos}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/fig_w6_dual_ssm.pdf}
-\caption{Step~6 (Dual-Stream Encoder Input on Subject~01). Standardized 12-AU Cauchy strain ($X_{\mathrm{kin}}$) and 7-ROI vascular pulse envelope ($X_{\mathrm{phys}}$) driving multiplicative autonomic Bi-Mamba across the surprise ME window $[348, 380]$ ($t_{\mathrm{apex}}=364$).}
-\label{fig:w6_dual}
-\end{figure}
-
 \section{Methodology}
-Figs.~\ref{fig:w1_masks}--\ref{fig:w6_dual} break down every stage of the pipeline into dedicated pixel- and signal-level views on consented SMIC-E-long Subject~01.
+Fig.~\ref{fig:arch_framework} outlines the complete architecture, while Figs.~\ref{fig:w1_masks}--\ref{fig:w2_grid} inspect pixel-level extraction on consented Subject~01 (expanded Cauchy strain component maps and raw/pooled rPPG traces appear in Supplementary Figs.~S1--S4).
 
 \subsection{Rigid Stabilization and Physical-Time Cauchy Strain}
-Given an input stream at rate $f_s$, 478 MediaPipe FaceMesh landmarks are detected, gap-interpolated, and smoothed with bidirectional exponential moving averaging ($\alpha = 0.45$). An affine similarity transform maps each frame onto a canonical $256\times 256$ lattice (Fig.~\ref{fig:w1_masks}). Dense Farneback optical flow $(u,v)$ across integer stride $k = \max(1,\mathrm{round}(f_s\Delta\tau))$ ($\Delta\tau=20\text{ ms}$) is divided by exact elapsed physical time $\Delta t = k/f_s$ to yield velocity rates $(\dot{u},\dot{v})$ (Fig.~\ref{fig:w2_grid}a). Spatial derivatives form the 6-channel Cauchy optical strain rate tensor (Figs.~\ref{fig:w3_normal}--\ref{fig:w4_shear}):
+Given an input stream at rate $f_s$, 478 MediaPipe FaceMesh landmarks are detected, gap-interpolated, and smoothed with bidirectional exponential moving averaging ($\alpha = 0.45$). An affine similarity transform maps each frame onto a canonical $256\times 256$ lattice (Fig.~\ref{fig:w1_masks}). Dense Farneback optical flow $(u,v)$ across integer stride $k = \max(1,\mathrm{round}(f_s\Delta\tau))$ ($\Delta\tau=20\text{ ms}$) is divided by exact elapsed physical time $\Delta t = k/f_s$ to yield velocity rates $(\dot{u},\dot{v})$ (Fig.~\ref{fig:w2_grid}a). Spatial derivatives form the 6-channel Cauchy optical strain rate tensor (expanded maps in Supplementary Figs.~S1--S2):
 \begin{equation}
 \varepsilon_t(x,y) = \left[ \dot{\varepsilon}_{xx}, \; \dot{\varepsilon}_{yy}, \; \dot{\varepsilon}_{xy}, \; \|\dot{\varepsilon}\|_F, \; \dot{u}_t, \; \dot{v}_t \right]^\top \in \mathbb{R}^6,
 \end{equation}
 where $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$, $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$, $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$, and $\|\dot{\varepsilon}\|_F=\sqrt{\dot{\varepsilon}_{xx}^2+\dot{\varepsilon}_{yy}^2+2\dot{\varepsilon}_{xy}^2}$ (detailed pixel-by-pixel in Fig.~\ref{fig:w2_grid}b). Mean and standard-deviation pooling across $M_{\mathrm{kin}}=12$ AU-aligned ROIs produces $X_{\mathrm{kin}}\in\mathbb{R}^{T\times 144}$.
 
 \subsection{Dual-Regime Vascular Stream and MNCFilter}
-Across $M_{\mathrm{vasc}}=7$ non-blinking skin ROIs (forehead, glabella, bilateral cheeks, upper/lower philtrum, chin; Fig.~\ref{fig:w1_masks}b), RGB traces undergo temporal DC normalization $\tilde{c}_r(t)=\mathrm{diag}(\bar{c}_r)^{-1}c_r(t)-\mathbf{1}$ and Plane-Orthogonal-to-Skin (POS) projection~\cite{wang2017pos} (Fig.~\ref{fig:w5_pos}):
+Across $M_{\mathrm{vasc}}=7$ non-blinking skin ROIs (forehead, glabella, bilateral cheeks, upper/lower philtrum, chin; Fig.~\ref{fig:w1_masks}b), RGB traces undergo temporal DC normalization $\tilde{c}_r(t)=\mathrm{diag}(\bar{c}_r)^{-1}c_r(t)-\mathbf{1}$ and Plane-Orthogonal-to-Skin (POS) projection~\cite{wang2017pos} (Supplementary Fig.~S3):
 \begin{equation}
 S_{1,r}(t)=\tilde{G}_r(t)-\tilde{B}_r(t), \quad S_{2,r}(t)=\tilde{G}_r(t)+\tilde{B}_r(t)-2\tilde{R}_r(t),
 \end{equation}
-forming $p_r(t)=S_{1,r}(t)+(\sigma(S_{1,r})/\sigma(S_{2,r}))S_{2,r}(t)$, bandpass-filtered over $[0.7,3.5]\text{ Hz}$ into BVP waveform, Hilbert envelope, and first-order derivative channels ($X_{\mathrm{phys}}\in\mathbb{R}^{T\times 36}$, plus modality flag $m_{\mathrm{rgb}}\in\{0,1\}$; Fig.~\ref{fig:w6_dual}). On monochrome/NIR frames ($m_{\mathrm{rgb}}=0$), a calibrated temporal intensity-deviation ballistocardiographic (BCG) proxy replaces POS. Prior to gating, the learned depthwise temporal Motion-Orthogonal Noise Cancellation module subtracts kinematic interference:
+forming $p_r(t)=S_{1,r}(t)+(\sigma(S_{1,r})/\sigma(S_{2,r}))S_{2,r}(t)$, bandpass-filtered over $[0.7,3.5]\text{ Hz}$ into BVP waveform, Hilbert envelope, and first-order derivative channels ($X_{\mathrm{phys}}\in\mathbb{R}^{T\times 36}$, plus modality flag $m_{\mathrm{rgb}}\in\{0,1\}$; Supplementary Fig.~S4). On monochrome/NIR frames ($m_{\mathrm{rgb}}=0$), a calibrated temporal intensity-deviation ballistocardiographic (BCG) proxy replaces POS. Prior to gating, the learned depthwise temporal Motion-Orthogonal Noise Cancellation module subtracts kinematic interference (Fig.~\ref{fig:arch_framework}b):
 \begin{equation}
 \tilde{X}_{\mathrm{phys}} = X_{\mathrm{phys}} - \sigma(\gamma)\odot \mathrm{DWConv1D}_{\mathrm{kin}}(X_{\mathrm{kin}}).
 \end{equation}
 
 \subsection{Multiplicative Autonomic-Gated Bi-Mamba}
-Continuous-time Hurwitz stability is guaranteed via $A=-\mu I-\exp(A_{\log})\preceq -\mu I$ ($\mu>0$). After dual 1D temporal stems ($\mathrm{LayerNorm}(\mathrm{Conv1D})$), the autonomic gate computes $g_t^{\mathrm{aut}}=\sigma(W_g h_t^{\mathrm{phys}}+b_g)$ and enforces the monochrome fallback floor:
+Continuous-time Hurwitz stability is guaranteed via $A=-\mu I-\exp(A_{\log})\preceq -\mu I$ ($\mu>0$), detailed at tensor and circuit level in Figs.~\ref{fig:tensor_gating}--\ref{fig:bi_ssm_circuit}. After dual 1D temporal stems ($\mathrm{LayerNorm}(\mathrm{Conv1D})$), the autonomic gate computes $g_t^{\mathrm{aut}}=\sigma(W_g h_t^{\mathrm{phys}}+b_g)$ and enforces the monochrome fallback floor:
 \begin{equation}
 g_t^{\mathrm{eff}} = m_{\mathrm{rgb}}\,g_t^{\mathrm{aut}} + (1-m_{\mathrm{rgb}})\max(g_t^{\mathrm{aut}},\, g_{\min}^{\mathrm{mono}}),
 \end{equation}

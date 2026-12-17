@@ -47,6 +47,7 @@ paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
+paper/related_work/*.pdf
 
 # OS
 .DS_Store

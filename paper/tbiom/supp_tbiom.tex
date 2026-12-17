@@ -2,7 +2,11 @@
 
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage{hyperref}
+
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}{Proposition}
@@ -65,6 +69,37 @@ Because $\bar{c}_r = I_0 m_r \mathbf{u}_{\mathrm{mel}}(1 + O(\|\delta_I\|_\infty
 \begin{proposition}[Chunked Associative Scan Complexity]
 The Hillis--Steele binary prefix scan over chunk size $K$ performs $K \log_2 K$ associative matrix-vector updates per chunk, yielding $(T/K) K D N = O(T D N)$ total work, $(T/K)\log_2 K$ parallel depth, and $O(K D N)$ SRAM footprint vs.\ $O(T^2)$ attention matrices in MHSA spotters.
 \end{proposition}
+
+\section{Extended Pixel- and Signal-Level Walkthroughs}
+To keep the main manuscript concise under IEEE T-BIOM page limits while providing full pixel-to-signal transparency, Figs.~\ref{fig:supp_w3}--\ref{fig:supp_w6} present the detailed Cauchy strain-rate components, raw POS chrominance projection, and dual-stream standardized encoder inputs computed on consented SMIC-E-long Subject~01 (\texttt{s01\_01}, surprise ME $[348, 380]$, $t_{\mathrm{apex}}=364$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig_w3_strain_normal.pdf}
+\caption{Axial Cauchy strain rate components on consented Subject~01 ($t=364$). \textbf{(a)} Horizontal normal strain rate $\dot{\varepsilon}_{xx}=\partial\dot{u}/\partial x$ ($\mathrm{s}^{-1}$). \textbf{(b)} Vertical normal strain rate $\dot{\varepsilon}_{yy}=\partial\dot{v}/\partial y$ ($\mathrm{s}^{-1}$).}
+\label{fig:supp_w3}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig_w4_strain_shear_norm.pdf}
+\caption{Shear strain and composite Frobenius norm on consented Subject~01 ($t=364$). \textbf{(a)} In-plane shear strain rate $\dot{\varepsilon}_{xy}=\frac{1}{2}(\partial\dot{u}/\partial y+\partial\dot{v}/\partial x)$ ($\mathrm{s}^{-1}$). \textbf{(b)} Total Frobenius strain norm $\|\dot{\varepsilon}\|_F$ highlighting localized periorbital and brow activation during $[348, 380]$.}
+\label{fig:supp_w4}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_w5_pos_signal.pdf}
+\caption{Vascular chrominance extraction on Subject~01 (frames $[240, 500]$). Temporally normalized RGB signals $(\tilde{c}_R,\tilde{c}_G,\tilde{c}_B)$ from the left-forehead ROI are projected via POS into a bandpass-filtered cardiac BVP trace ($z$-scored).}
+\label{fig:supp_w5}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_w6_dual_ssm.pdf}
+\caption{Dual-stream encoder input on Subject~01: standardized 12-AU Cauchy strain ($X_{\mathrm{kin}}$) and 7-ROI vascular pulse envelope ($X_{\mathrm{phys}}$) driving multiplicative autonomic Bi-Mamba across the surprise ME window $[348, 380]$.}
+\label{fig:supp_w6}
+\end{figure}
 
 \section{Per-Subject LOSO Performance Across All Four SMIC-E Subsets}
 Table~\ref{tab:tbiom_supp_folds} reports per-subject held-out LOSO metrics of VascuMamba-Spot across SMIC-E-VIS (8 subjects), SMIC-E-NIR (8 subjects), SMIC-E-HS (16 subjects), and SMIC-E-long (16 subjects).
