@@ -264,26 +264,26 @@ def _tilted_img_card(fig: plt.Figure, ax: plt.Axes, cx: float, cy: float, iw: fl
 # FIGURE 1: Multi-Panel Framework Diagram (Style of Attached Image 1 / Ra-ICL)
 # ==============================================================================
 def make_v2_fig1_framework(vis: dict, out_dir: Path) -> None:
-    fig = plt.figure(figsize=(7.16, 4.35), dpi=300)
-    ax = fig.add_axes([0.005, 0.01, 0.99, 0.98])
+    fig = plt.figure(figsize=(7.16, 4.55), dpi=300)
+    ax = fig.add_axes([0.005, 0.045, 0.99, 0.94])
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    # Outer containers matching Image 1: top full panel (a), bottom-left (b), bottom-right (c)
-    ax.add_patch(FancyBboxPatch((0.02, 0.43), 0.96, 0.54, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#FAFAFA", edgecolor="#AEB6BF", ls="--", lw=0.8, zorder=0))
-    ax.text(0.50, 0.945, "(a) Continuous Neuro-Vascular VascuMamba-Spot Framework", ha="center", va="center", fontsize=8.0, fontweight="bold")
+    # Outer containers with empty tops and panel captions cleanly below each panel
+    ax.add_patch(FancyBboxPatch((0.02, 0.448), 0.96, 0.495, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#FAFAFA", edgecolor="#AEB6BF", ls="--", lw=0.8, zorder=0))
+    ax.text(0.50, 0.422, "(a) Continuous Neuro-Vascular VascuMamba-Spot Framework", ha="center", va="center", fontsize=8.0, fontweight="bold")
 
-    ax.add_patch(FancyBboxPatch((0.02, 0.02), 0.36, 0.38, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#FFFBF5", edgecolor="#D5C4A1", ls="--", lw=0.8, zorder=0))
-    ax.text(0.20, 0.375, "(b) MNCFilter & Autonomic Gate", ha="center", va="center", fontsize=7.6, fontweight="bold")
+    ax.add_patch(FancyBboxPatch((0.02, 0.018), 0.36, 0.368, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#FFFBF5", edgecolor="#D5C4A1", ls="--", lw=0.8, zorder=0))
+    ax.text(0.20, -0.022, "(b) MNCFilter & Autonomic Gate", ha="center", va="center", fontsize=7.6, fontweight="bold")
 
-    ax.add_patch(FancyBboxPatch((0.40, 0.02), 0.58, 0.38, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#F4F7FC", edgecolor="#B8C9E8", ls="--", lw=0.8, zorder=0))
-    ax.text(0.69, 0.375, "(c) Autonomic Bi-Mamba & Alignment", ha="center", va="center", fontsize=7.6, fontweight="bold")
+    ax.add_patch(FancyBboxPatch((0.40, 0.018), 0.58, 0.368, boxstyle="round,pad=0.004,rounding_size=0.012", facecolor="#F4F7FC", edgecolor="#B8C9E8", ls="--", lw=0.8, zorder=0))
+    ax.text(0.69, -0.022, "(c) Autonomic Bi-Mamba & Alignment", ha="center", va="center", fontsize=7.6, fontweight="bold")
 
     # --- Panel (a): Top Framework ---
     # Left green container: Dual Physics Extraction from video frames
-    ax.add_patch(FancyBboxPatch((0.035, 0.455), 0.25, 0.455, boxstyle="round,pad=0.003,rounding_size=0.012", facecolor="#F1F8F5", edgecolor="#A3C9B8", ls="--", lw=0.8, zorder=1))
-    ax.text(0.16, 0.89, "Dual Physics Extraction", ha="center", va="center", fontsize=6.8, fontweight="bold")
+    ax.add_patch(FancyBboxPatch((0.035, 0.458), 0.25, 0.468, boxstyle="round,pad=0.003,rounding_size=0.012", facecolor="#F1F8F5", edgecolor="#A3C9B8", ls="--", lw=0.8, zorder=1))
+    ax.text(0.16, 0.908, "Dual Physics Extraction", ha="center", va="center", fontsize=6.8, fontweight="bold")
 
     # Frame stack thumbnails
     _rbox(ax, 0.05, 0.725, 0.22, 0.148, "", fc="#E0F0E8", ec="#8BB8A3", ls="--", rad=0.01, z=1.5)
@@ -475,10 +475,10 @@ def make_v2_2_tensor_gating(out_dir: Path) -> None:
 
     # 3D Stacked Horizontal Bars (Embeddings z_kin)
     for bi in range(4):
-        yy = 0.62 + bi * 0.036
+        yy = 0.65 + bi * 0.036
         ax.add_patch(FancyBboxPatch((0.820 + bi * 0.008, yy), 0.130, 0.024, boxstyle="round,pad=0.001,rounding_size=0.005", facecolor="#A3E4D7", edgecolor="#45B39D", lw=0.7, zorder=4 + bi))
-    ax.text(0.895, 0.815, r"$D$", ha="center", va="center", fontsize=6.4, color="#922B21", style="italic", fontweight="bold")
-    ax.text(0.890, 0.885, r"Kinematic Apex Embeddings $z_{\mathrm{kin}}$", ha="center", va="center", fontsize=5.7, fontweight="bold")
+    ax.text(0.895, 0.835, r"$D$", ha="center", va="center", fontsize=6.4, color="#922B21", style="italic", fontweight="bold")
+    ax.text(0.890, 0.610, r"Kinematic Apex Embeddings $z_{\mathrm{kin}}$", ha="center", va="center", fontsize=5.7, fontweight="bold")
     _arr(ax, (0.761, 0.70), (0.814, 0.70), lw=1.0)
 
     # Bottom row: Bwd / NIR Fallback P_bwd -> Physiological Stream -> Embeddings z_phys
@@ -502,9 +502,9 @@ def make_v2_2_tensor_gating(out_dir: Path) -> None:
     _arr(ax, (0.492, 0.26), (0.492, 0.71), col="#1F618D", lw=1.0)
     ax.text(0.464, 0.485, "ZOH\nMatch", ha="center", va="center", fontsize=5.5, color="#1F618D", style="italic", fontweight="bold")
 
-    _arr(ax, (0.890, 0.59), (0.890, 0.37), col="#111111", lw=1.0)
-    _arr(ax, (0.890, 0.37), (0.890, 0.59), col="#111111", lw=1.0)
-    ax.text(0.935, 0.480, "InfoNCE\nCosine\nSimilarity", ha="center", va="center", fontsize=5.6, style="italic", fontweight="bold")
+    _arr(ax, (0.890, 0.575), (0.890, 0.37), col="#111111", lw=1.0)
+    _arr(ax, (0.890, 0.37), (0.890, 0.575), col="#111111", lw=1.0)
+    ax.text(0.935, 0.472, "InfoNCE\nCosine\nSimilarity", ha="center", va="center", fontsize=5.6, style="italic", fontweight="bold")
 
     fig.savefig(out_dir / "fig_v2_2_tensor_gating_mechanism.pdf")
     fig.savefig(out_dir / "fig_v2_2_tensor_gating_mechanism.png", dpi=240)
@@ -637,9 +637,9 @@ def make_v2_4_bi_ssm_circuit(vis: dict, out_dir: Path) -> None:
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    # Left Box: Autonomic Suppression of Non-ME Regions (like Sparse Activation in Image 4)
-    _rbox(ax, 0.015, 0.08, 0.165, 0.84, "", fc="#FFFFFF", ec="#222222", lw=0.85, rad=0.022, z=1)
-    ax.text(0.098, 0.875, "Autonomic Gating", ha="center", va="center", fontsize=6.8, fontweight="bold", color="#D35400")
+    # Left Box: Autonomic Suppression of Non-ME Regions
+    _rbox(ax, 0.015, 0.10, 0.165, 0.78, "", fc="#FFFFFF", ec="#222222", lw=0.85, rad=0.022, z=1)
+    ax.text(0.098, 0.055, "Autonomic Gating", ha="center", va="center", fontsize=6.8, fontweight="bold", color="#D35400")
     _tilted_img_card(fig, ax, 0.068, 0.695, 0.078, 0.25, vis["strain_norm"], ec="#2C3E50")
     ax.text(0.140, 0.72, "Raw\nStrain", ha="center", va="center", fontsize=5.8, fontweight="bold")
     _arr(ax, (0.068, 0.56), (0.068, 0.45), lw=1.1)
@@ -661,8 +661,8 @@ def make_v2_4_bi_ssm_circuit(vis: dict, out_dir: Path) -> None:
     _rbox(ax, 0.305, 0.14, 0.032, 0.68, "LN", fc="#239B56", ec="#145A32", tc="#FFFFFF", fs=6.4, bold=True, rot=90, rad=0.008)
 
     # Main Autonomic Bi-SSM Block Outer Box
-    _rbox(ax, 0.360, 0.12, 0.415, 0.76, "", fc="#FFFFFF", ec="#222222", lw=0.9, rad=0.025, z=1)
-    ax.text(0.695, 0.825, "Bi-SSM Block", ha="center", va="center", fontsize=7.0, fontweight="bold")
+    _rbox(ax, 0.360, 0.12, 0.415, 0.73, "", fc="#FFFFFF", ec="#222222", lw=0.9, rad=0.025, z=1)
+    ax.text(0.568, 0.072, "Bi-SSM Block", ha="center", va="center", fontsize=7.0, fontweight="bold")
 
     # Splits inside Bi-SSM Block
     _arr(ax, (0.338, 0.48), (0.378, 0.48), lw=1.0)

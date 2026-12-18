@@ -106,16 +106,14 @@ def plot_scaling_curves(
 
     ax1.plot(lengths, mamba_ms, marker="o", color="#0072B2", lw=1.8, label="VascuMamba-Spot O(T)")
     ax1.plot(lengths, transformer_ms, marker="s", color="#D55E00", lw=1.8, label="MHSA Transformer O(T²)")
-    ax1.set_xlabel("Untrimmed Sequence Length T (frames)")
+    ax1.set_xlabel("Untrimmed Sequence Length T (frames)\n(a) Temporal Latency Scaling", labelpad=4)
     ax1.set_ylabel("Forward Latency (ms)")
-    ax1.set_title("Temporal Latency Scaling")
     ax1.legend(frameon=False)
 
     ax2.plot(lengths, mamba_mem_mb, marker="o", color="#0072B2", lw=1.8, label="VascuMamba-Spot O(T)")
     ax2.plot(lengths, transformer_mem_mb, marker="s", color="#D55E00", lw=1.8, label="MHSA Transformer O(T²)")
-    ax2.set_xlabel("Untrimmed Sequence Length T (frames)")
+    ax2.set_xlabel("Untrimmed Sequence Length T (frames)\n(b) Activation Memory Scaling", labelpad=4)
     ax2.set_ylabel("Peak Memory (MB)")
-    ax2.set_title("Activation Memory Scaling")
     ax2.legend(frameon=False)
 
     out = Path(out_path)

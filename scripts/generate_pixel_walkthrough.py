@@ -97,17 +97,25 @@ def main() -> None:
         x_kin = h5f[args.video_id]["x_kin"][win_start:win_end]
         x_phys = h5f[args.video_id]["x_phys"][win_start:win_end]
 
+    def _set_bottom_caption(ax, text: str, pad: float = 5.0, keep_spines: bool = False) -> None:
+        ax.set_xticks([])
+        ax.set_yticks([])
+        if not keep_spines:
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+        ax.set_xlabel(text, labelpad=pad)
+
     # Helper drawing closures so combined and split figures share identical plotting logic
     def _draw_step1_panels(axes_row: list, grid_fontsize: float = 5.2) -> None:
         img_lm = raw_frames[apex_local].copy()
         for pt in landmarks[apex_local][::2]:
             cv2.circle(img_lm, (int(round(pt[0])), int(round(pt[1]))), 1, (0, 230, 120), -1)
         axes_row[0].imshow(img_lm)
-        axes_row[0].set_title(
+        _set_bottom_caption(
+            axes_row[0],
             "(a) Input Frame $t{=}364$ + 478 Landmarks\n"
-            + f"Affine Scale $s={np.hypot(warp_mat[0,0], warp_mat[0,1]):.2f}$"
+            + f"Affine Scale $s={np.hypot(warp_mat[0,0], warp_mat[0,1]):.2f}$",
         )
-        axes_row[0].axis("off")
 
         roi_vis = aligned[apex_local].astype(np.float32).copy()
         kin_u = np.any(np.stack(list(kin_masks.values()), axis=0) > 0, axis=0)
@@ -115,8 +123,7 @@ def main() -> None:
         roi_vis[kin_u] = 0.62 * roi_vis[kin_u] + 0.38 * np.array([20, 130, 240])
         roi_vis[vasc_u] = 0.58 * roi_vis[vasc_u] + 0.42 * np.array([220, 35, 150])
         axes_row[1].imshow(np.clip(roi_vis, 0, 255).astype(np.uint8))
-        axes_row[1].set_title("(b) Stabilized $256{\\times}256$ + Pixel Masks\nBlue: 12 AU Kin | Pink: 7 Vasc (No Eyelids)")
-        axes_row[1].axis("off")
+        _set_bottom_caption(axes_row[1], "(b) Stabilized $256{\\times}256$ + Pixel Masks\nBlue: 12 AU Kin | Pink: 7 Vasc (No Eyelids)")
 
         y0, y1, x0, x1 = 45, 165, 50, 206
         axes_row[2].imshow(aligned[apex_local, y0:y1, x0:x1])
@@ -125,8 +132,7 @@ def main() -> None:
         uu = flow_disp_curr[y0:y1:step, x0:x1:step, 0]
         vv = flow_disp_curr[y0:y1:step, x0:x1:step, 1]
         axes_row[2].quiver(xx - x0, yy - y0, uu, -vv, color="#00FFAA", scale=6.0, width=0.004)
-        axes_row[2].set_title("(c) Dense Farneback Optical Flow $(u,v)$\nStride $k{=}2$ ($\\Delta t{=}20\\text{ ms}$ @ $100\\text{ fps}$)")
-        axes_row[2].axis("off")
+        _set_bottom_caption(axes_row[2], "(c) Dense Farneback Optical Flow $(u,v)$\nStride $k{=}2$ ($\\Delta t{=}20\\text{ ms}$ @ $100\\text{ fps}$)")
 
         zy, zx = 88, 92
         patch_gray = g_curr[zy : zy + 8, zx : zx + 8]
@@ -145,9 +151,7 @@ def main() -> None:
                     fontsize=grid_fontsize,
                     color=txt_col,
                 )
-        axes_row[3].set_title("(d) $8{\\times}8$ Brow Pixel Grid\nTop: Gray $I(x,y)$ | Bot: $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
-        axes_row[3].set_xticks([])
-        axes_row[3].set_yticks([])
+        _set_bottom_caption(axes_row[3], "(d) $8{\\times}8$ Brow Pixel Grid\nTop: Gray $I(x,y)$ | Bot: $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)", keep_spines=True)
 
     def _draw_step2_panels(fig_obj, axes_row: list, prefix_letters: tuple[str, ...]) -> None:
         ch_specs = [
@@ -166,8 +170,7 @@ def main() -> None:
                 vmax = max(float(np.percentile(arr, 99.0)), 1e-2)
                 im = ax.imshow(arr, cmap=cmap, vmin=0.0, vmax=vmax)
             fig_obj.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
-            ax.set_title(title)
-            ax.axis("off")
+            _set_bottom_caption(ax, title)
 
     def _draw_step3_panels(ax_left, ax_right, letter_l: str = "i", letter_r: str = "j", leg_fs: float = 6.8) -> None:
         frames_x = np.arange(win_start, win_end)
@@ -179,8 +182,7 @@ def main() -> None:
         ax_left.axvline(apex, color="#000000", ls="--", lw=1.1)
         y_lo, y_hi = ax_left.get_ylim()
         ax_left.set_ylim(y_lo, y_hi * 1.25)
-        ax_left.set_title(f"({letter_l}) Real Vascular ROI ({cheek_key}) Normalized Pixels $\\to$ POS Chrominance BVP")
-        ax_left.set_xlabel("Frame Index (100 fps)")
+        ax_left.set_xlabel(f"Frame Index (100 fps)\n({letter_l}) Real Vascular ROI ({cheek_key}) Normalized Pixels $\\to$ POS Chrominance BVP", labelpad=5)
         ax_left.set_ylabel("Norm. Amplitude")
         ax_left.legend(loc="upper right", ncol=3, fontsize=leg_fs, frameon=False)
 
@@ -192,8 +194,7 @@ def main() -> None:
         ax_right.axvline(apex, color="#000000", ls="--", lw=1.1, label="Apex Frame 364")
         yj_lo, yj_hi = ax_right.get_ylim()
         ax_right.set_ylim(yj_lo, yj_hi * 1.20)
-        ax_right.set_title(f"({letter_r}) Pooled Dual-Stream Features Feeding Multiplicative Autonomic Bi-Mamba SSM")
-        ax_right.set_xlabel("Frame Index (100 fps)")
+        ax_right.set_xlabel(f"Frame Index (100 fps)\n({letter_r}) Pooled Dual-Stream Features Feeding Multiplicative Autonomic Bi-Mamba SSM", labelpad=5)
         ax_right.set_ylabel("Standardized Magnitude (z)")
         ax_right.legend(loc="upper right", ncol=2, fontsize=leg_fs, frameon=False)
 
@@ -209,16 +210,16 @@ def main() -> None:
         )
 
         # w1: Input landmarks + Canonical ROI masks (2 large panels)
-        fw1, aw1 = plt.subplots(1, 2, figsize=(8.8, 3.9), constrained_layout=True)
+        fw1, aw1 = plt.subplots(1, 2, figsize=(8.8, 4.0), constrained_layout=True)
         img_lm = raw_frames[apex_local].copy()
         for pt in landmarks[apex_local][::2]:
             cv2.circle(img_lm, (int(round(pt[0])), int(round(pt[1]))), 2, (0, 235, 120), -1)
         aw1[0].imshow(img_lm)
-        aw1[0].set_title(
+        _set_bottom_caption(
+            aw1[0],
             "(a) Input Frame $t{=}364$ + 478 Landmarks\n"
-            + f"Affine Scale $s={np.hypot(warp_mat[0,0], warp_mat[0,1]):.2f}$"
+            + f"Affine Scale $s={np.hypot(warp_mat[0,0], warp_mat[0,1]):.2f}$",
         )
-        aw1[0].axis("off")
 
         roi_vis = aligned[apex_local].astype(np.float32).copy()
         kin_u = np.any(np.stack(list(kin_masks.values()), axis=0) > 0, axis=0)
@@ -226,13 +227,12 @@ def main() -> None:
         roi_vis[kin_u] = 0.62 * roi_vis[kin_u] + 0.38 * np.array([20, 130, 240])
         roi_vis[vasc_u] = 0.58 * roi_vis[vasc_u] + 0.42 * np.array([220, 35, 150])
         aw1[1].imshow(np.clip(roi_vis, 0, 255).astype(np.uint8))
-        aw1[1].set_title("(b) Stabilized $256{\\times}256$ + Pixel Masks\nBlue: 12 AU Kin | Pink: 7 Vasc (No Eyelids)")
-        aw1[1].axis("off")
-        fw1.savefig(args.out_granular_dir / "fig_w1_landmarks_masks.pdf", bbox_inches="tight", dpi=300)
+        _set_bottom_caption(aw1[1], "(b) Stabilized $256{\\times}256$ + Pixel Masks\nBlue: 12 AU Kin | Pink: 7 Vasc (No Eyelids)")
+        fw1.savefig(args.out_granular_dir / "fig_w1_landmarks_masks.pdf", bbox_inches="tight", pad_inches=0.14, dpi=300)
         plt.close(fw1)
 
         # w2: Dense Optical Flow + Large 8x8 Eyebrow Pixel Grid
-        fw2, aw2 = plt.subplots(1, 2, figsize=(9.2, 4.0), constrained_layout=True)
+        fw2, aw2 = plt.subplots(1, 2, figsize=(9.2, 4.1), constrained_layout=True)
         y0, y1, x0, x1 = 45, 165, 50, 206
         aw2[0].imshow(aligned[apex_local, y0:y1, x0:x1])
         step = 8
@@ -240,8 +240,7 @@ def main() -> None:
         uu = flow_disp_curr[y0:y1:step, x0:x1:step, 0]
         vv = flow_disp_curr[y0:y1:step, x0:x1:step, 1]
         aw2[0].quiver(xx - x0, yy - y0, uu, -vv, color="#00FFAA", scale=5.5, width=0.005)
-        aw2[0].set_title("(a) Dense Farneback Optical Flow $(u,v)$\nStride $k{=}2$ ($\\Delta t{=}20\\text{ ms}$ @ $100\\text{ fps}$)")
-        aw2[0].axis("off")
+        _set_bottom_caption(aw2[0], "(a) Dense Farneback Optical Flow $(u,v)$\nStride $k{=}2$ ($\\Delta t{=}20\\text{ ms}$ @ $100\\text{ fps}$)")
 
         zy, zx = 88, 92
         patch_gray = g_curr[zy : zy + 8, zx : zx + 8]
@@ -261,14 +260,12 @@ def main() -> None:
                     fontweight="bold",
                     color=txt_col,
                 )
-        aw2[1].set_title("(b) $8{\\times}8$ Brow Pixel Grid\nTop: Gray $I(x,y)$ | Bot: $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
-        aw2[1].set_xticks([])
-        aw2[1].set_yticks([])
+        _set_bottom_caption(aw2[1], "(b) $8{\\times}8$ Brow Pixel Grid\nTop: Gray $I(x,y)$ | Bot: $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)", keep_spines=True)
         fw2.savefig(args.out_granular_dir / "fig_w2_flow_grid.pdf", bbox_inches="tight", dpi=300)
         plt.close(fw2)
 
         # w12: Joined 4-panel Pixel Extraction Pipeline (Landmarks + ROI Masks + Optical Flow + 8x8 Grid)
-        fw12, aw12 = plt.subplots(2, 2, figsize=(9.2, 7.2), constrained_layout=True)
+        fw12, aw12 = plt.subplots(2, 2, figsize=(9.2, 7.5), constrained_layout=True)
         _draw_step1_panels([aw12[0, 0], aw12[0, 1], aw12[1, 0], aw12[1, 1]], grid_fontsize=8.2)
         for text_obj in aw12[1, 1].texts:
             text_obj.set_fontweight("bold")
@@ -276,7 +273,7 @@ def main() -> None:
         plt.close(fw12)
 
         # w3: Horizontal & Vertical Strain Rates
-        fw3, aw3 = plt.subplots(1, 2, figsize=(9.0, 3.8), constrained_layout=True)
+        fw3, aw3 = plt.subplots(1, 2, figsize=(9.0, 3.9), constrained_layout=True)
         for col, (ch_idx, title) in enumerate(
             [
                 (0, "(a) Horizontal Strain Rate $\\dot{\\varepsilon}_{xx}=\\partial \\dot{u}/\\partial x$"),
@@ -287,32 +284,29 @@ def main() -> None:
             lim = max(float(np.percentile(np.abs(arr), 98.5)), 1e-2)
             im = aw3[col].imshow(arr, cmap="coolwarm", vmin=-lim, vmax=lim)
             fw3.colorbar(im, ax=aw3[col], fraction=0.046, pad=0.03)
-            aw3[col].set_title(title)
-            aw3[col].axis("off")
+            _set_bottom_caption(aw3[col], title)
         fw3.savefig(args.out_granular_dir / "fig_w3_strain_normal.pdf", bbox_inches="tight", dpi=300)
         plt.close(fw3)
 
         # w4: Shear Strain Rate & Frobenius Strain Norm
-        fw4, aw4 = plt.subplots(1, 2, figsize=(9.0, 3.8), constrained_layout=True)
+        fw4, aw4 = plt.subplots(1, 2, figsize=(9.0, 3.9), constrained_layout=True)
         arr_xy = strain_tensor[:, :, 2]
         lim_xy = max(float(np.percentile(np.abs(arr_xy), 98.5)), 1e-2)
         im_xy = aw4[0].imshow(arr_xy, cmap="coolwarm", vmin=-lim_xy, vmax=lim_xy)
         fw4.colorbar(im_xy, ax=aw4[0], fraction=0.046, pad=0.03)
-        aw4[0].set_title("(a) Shear Strain Rate $\\dot{\\varepsilon}_{xy}=\\frac{1}{2}(\\partial \\dot{u}/\\partial y + \\partial \\dot{v}/\\partial x)$")
-        aw4[0].axis("off")
+        _set_bottom_caption(aw4[0], "(a) Shear Strain Rate $\\dot{\\varepsilon}_{xy}=\\frac{1}{2}(\\partial \\dot{u}/\\partial y + \\partial \\dot{v}/\\partial x)$")
 
         arr_fro = strain_tensor[:, :, 3]
         vmax_fro = max(float(np.percentile(arr_fro, 99.0)), 1e-2)
         im_fro = aw4[1].imshow(arr_fro, cmap="inferno", vmin=0.0, vmax=vmax_fro)
         fw4.colorbar(im_fro, ax=aw4[1], fraction=0.046, pad=0.03)
-        aw4[1].set_title("(b) Frobenius Strain Norm $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
-        aw4[1].axis("off")
+        _set_bottom_caption(aw4[1], "(b) Frobenius Strain Norm $\\|\\dot{\\varepsilon}\\|_F$ ($\\mathrm{s}^{-1}$)")
         fw4.savefig(args.out_granular_dir / "fig_w4_strain_shear_norm.pdf", bbox_inches="tight", dpi=300)
         plt.close(fw4)
 
         # w5: Single wide POS figure (readable in 1 column!)
         frames_x = np.arange(win_start, win_end)
-        fw5, axw5 = plt.subplots(1, 1, figsize=(6.8, 3.0), constrained_layout=True)
+        fw5, axw5 = plt.subplots(1, 1, figsize=(6.8, 3.1), constrained_layout=True)
         axw5.axvspan(onset, offset, color="#009E73", alpha=0.15, label="GT Surprise ME [348..380]")
         for ch, lbl, col in [(0, "R mean", "#D55E00"), (1, "G mean", "#009E73"), (2, "B mean", "#0072B2")]:
             norm_c = rgb_ts[:, ch] / max(rgb_ts[:, ch].mean(), 1e-6) - 1.0
@@ -321,15 +315,14 @@ def main() -> None:
         axw5.axvline(apex, color="#000000", ls="--", lw=1.2)
         y_lo, y_hi = axw5.get_ylim()
         axw5.set_ylim(y_lo, max(y_hi * 1.28, 16.5))
-        axw5.set_title(f"Real Vascular ROI ({cheek_key}) Normalized Pixels $\\to$ POS BVP")
-        axw5.set_xlabel("Frame Index (100 fps)")
+        axw5.set_xlabel(f"Frame Index (100 fps)\n(a) Real Vascular ROI ({cheek_key}) Normalized Pixels $\\to$ POS BVP", labelpad=5)
         axw5.set_ylabel("Norm. Amplitude")
         axw5.legend(loc="upper left", ncol=2, fontsize=7.6, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
         fw5.savefig(args.out_granular_dir / "fig_w5_pos_signal.pdf", bbox_inches="tight", dpi=300)
         plt.close(fw5)
 
         # w6: Single wide Dual-Stream Bi-Mamba Input figure
-        fw6, axw6 = plt.subplots(1, 1, figsize=(6.8, 3.0), constrained_layout=True)
+        fw6, axw6 = plt.subplots(1, 1, figsize=(6.8, 3.1), constrained_layout=True)
         axw6.axvspan(onset, offset, color="#009E73", alpha=0.15, label="GT ME [348..380]")
         kin_z = (x_kin.mean(axis=1) - x_kin.mean(axis=1).mean()) / max(x_kin.mean(axis=1).std(), 1e-6)
         phys_z = (x_phys[:, 1:28:4].mean(axis=1) - x_phys[:, 1:28:4].mean()) / max(x_phys[:, 1:28:4].std(), 1e-6)
@@ -338,8 +331,7 @@ def main() -> None:
         axw6.axvline(apex, color="#000000", ls="--", lw=1.2, label="Apex Frame 364")
         yj_lo, yj_hi = axw6.get_ylim()
         axw6.set_ylim(yj_lo, max(yj_hi * 1.25, 7.8))
-        axw6.set_title("Pooled Dual-Stream Tensors Driving Autonomic Bi-Mamba SSM")
-        axw6.set_xlabel("Frame Index (100 fps)")
+        axw6.set_xlabel("Frame Index (100 fps)\n(b) Pooled Dual-Stream Tensors Driving Autonomic Bi-Mamba SSM", labelpad=5)
         axw6.set_ylabel("Standardized Magnitude (z)")
         axw6.legend(loc="upper left", ncol=2, fontsize=7.6, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
         fw6.savefig(args.out_granular_dir / "fig_w6_dual_ssm.pdf", bbox_inches="tight", dpi=300)

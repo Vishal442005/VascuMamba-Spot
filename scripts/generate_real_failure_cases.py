@@ -148,7 +148,6 @@ def main() -> None:
         r_span = max(r_max - r_min, 1e-6)
         ax2.set_ylim(r_min - 0.05 * r_span, r_max + 0.45 * r_span)
         ax2.tick_params(axis="y", labelsize=6, colors="#CC79A7")
-        axes[0, col].set_title(title, fontsize=8.2)
         if col == 0:
             axes[0, col].set_ylabel("Strain / rPPG")
             h1, l1 = axes[0, col].get_legend_handles_labels()
@@ -176,7 +175,7 @@ def main() -> None:
         axes[2, col].plot(t, d["p_kin"], color="#D55E00", ls="--", lw=1.1, zorder=2, label="Kinematic-Only")
         axes[2, col].plot(t, d["p_vascu"], color="#000000", lw=1.3, zorder=3, label="VascuMamba-Spot")
         axes[2, col].set_ylim(-0.02, max(0.35, float(max(d["p_kin"].max(), d["p_vascu"].max())) * 1.28))
-        axes[2, col].set_xlabel("Time (s)")
+        axes[2, col].set_xlabel(f"Time (s)\n{title}", fontsize=8.0, labelpad=4)
         if col == 0:
             axes[2, col].set_ylabel(r"Apex $\hat{p}_t$")
             leg2 = axes[2, col].legend(
@@ -204,7 +203,7 @@ def main() -> None:
                 for sp in ins.spines.values():
                     sp.set_edgecolor("#222222")
                     sp.set_linewidth(0.8)
-                t_ins = ins.set_title("s01 apex", fontsize=6.2, fontweight="bold", pad=2, bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.92))
+                t_ins = ins.set_xlabel("s01 apex", fontsize=6.0, fontweight="bold", labelpad=2)
                 t_ins.set_zorder(45)
 
     args.out_fig.parent.mkdir(parents=True, exist_ok=True)

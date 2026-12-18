@@ -485,8 +485,7 @@ def build_benchmark_figure(
     axes[0, 0].barh(y_a, uf1s_a, color=cols_a)
     axes[0, 0].set_yticks(y_a)
     axes[0, 0].set_yticklabels(names_a, fontsize=6.8)
-    axes[0, 0].set_xlabel(r"Strict 8-Fold LOSO $\mathrm{UF1}\uparrow$")
-    axes[0, 0].set_title(r"(a) Real 25 fps SMIC-E-VIS (15 Recognizing Architectures)")
+    axes[0, 0].set_xlabel(r"Strict 8-Fold LOSO $\mathrm{UF1}\uparrow$" "\n(a) Real 25 fps SMIC-E-VIS (15 Recognizing Architectures)", labelpad=5)
     axes[0, 0].grid(axis="x", alpha=0.25)
 
     # (b) SMIC-E-NIR 9-model Monochrome Benchmark (F1_ME & ECE)
@@ -500,7 +499,7 @@ def build_benchmark_figure(
         axes[0, 1].set_xticklabels(names_b, rotation=30, ha="right", fontsize=6.8)
         axes[0, 1].set_ylabel(r"$\mathrm{UF1}\uparrow$", color="#009E73")
         ax_b2.set_ylabel(r"$\mathrm{ECE}\downarrow$", color="#CC79A7")
-        axes[0, 1].set_title(r"(b) Real 25 fps SMIC-E-NIR Monochrome Benchmark")
+        axes[0, 1].set_xlabel(r"(b) Real 25 fps SMIC-E-NIR Monochrome Benchmark", labelpad=5)
         axes[0, 1].legend([b1, b2], [r"$\mathrm{UF1}\uparrow$", r"$\mathrm{ECE}\downarrow$"], loc="upper left", fontsize=6.5, frameon=False)
 
     # (c) SMIC-E-VIS 11-Variant Ablations (UF1 vs FP_ME)
@@ -516,7 +515,7 @@ def build_benchmark_figure(
         ax_c2.set_ylim(0.0, 16.5)
         axes[1, 0].set_ylabel(r"$\mathrm{UF1}\uparrow$", color="#0072B2")
         ax_c2.set_ylabel(r"False Positives / Fold $\downarrow$", color="#D55E00")
-        axes[1, 0].set_title(r"(c) Real SMIC-E-VIS Ablations (MNCFilter & Gating)")
+        axes[1, 0].set_xlabel(r"(c) Real SMIC-E-VIS Ablations (MNCFilter & Gating)", labelpad=5)
         axes[1, 0].legend([c1, c2], [r"$\mathrm{UF1}\uparrow$", r"$\mathrm{FP}_{\mathrm{ME}}\downarrow$"], loc="upper center", ncol=2, fontsize=6.8, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.92)
 
     # (d) Subject-Disjoint Cross-Spectral & Cross-FPS Transfer (UF1)
@@ -542,7 +541,7 @@ def build_benchmark_figure(
     axes[1, 1].set_xticks(x_d)
     axes[1, 1].set_xticklabels([cf[0] for cf in cross_files], fontsize=7.5)
     axes[1, 1].set_ylabel(r"Subject-Disjoint $\mathrm{UF1}\uparrow$")
-    axes[1, 1].set_title(r"(d) Cross-Spectral & Cross-FPS Generalization")
+    axes[1, 1].set_xlabel(r"(d) Cross-Spectral & Cross-FPS Generalization", labelpad=6)
     axes[1, 1].grid(axis="y", alpha=0.25)
     axes[1, 1].legend(loc="upper right", fontsize=6.5, frameon=False)
 
