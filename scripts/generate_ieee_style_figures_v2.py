@@ -286,12 +286,12 @@ def make_v2_fig1_framework(vis: dict, out_dir: Path) -> None:
     ax.text(0.16, 0.89, "Dual Physics Extraction", ha="center", va="center", fontsize=6.8, fontweight="bold")
 
     # Frame stack thumbnails
-    _rbox(ax, 0.05, 0.725, 0.22, 0.145, "", fc="#E0F0E8", ec="#8BB8A3", ls="--", rad=0.01, z=1.5)
+    _rbox(ax, 0.05, 0.725, 0.22, 0.148, "", fc="#E0F0E8", ec="#8BB8A3", ls="--", rad=0.01, z=1.5)
     for idx, (cx, img) in enumerate([(0.09, vis["onset"]), (0.14, vis["mid"]), (0.19, vis["apex"]), (0.23, vis["offset"])]):
-        _tilted_img_card(fig, ax, cx, 0.80, 0.052, 0.095, img, ec="#1F618D" if idx == 2 else "#34495E")
-    ax.text(0.088, 0.74, "Onset", ha="center", va="center", fontsize=5.6, fontweight="bold")
-    ax.text(0.190, 0.74, "Apex", ha="center", va="center", fontsize=5.6, fontweight="bold")
-    ax.text(0.232, 0.74, "Offset", ha="center", va="center", fontsize=5.6, fontweight="bold")
+        _tilted_img_card(fig, ax, cx, 0.808, 0.052, 0.092, img, ec="#1F618D" if idx == 2 else "#34495E")
+    ax.text(0.088, 0.738, "Onset", ha="center", va="center", fontsize=5.6, fontweight="bold")
+    ax.text(0.190, 0.738, "Apex", ha="center", va="center", fontsize=5.6, fontweight="bold")
+    ax.text(0.232, 0.738, "Offset", ha="center", va="center", fontsize=5.6, fontweight="bold")
 
     # Farneback / POS vertical arrow
     _arr(ax, (0.13, 0.72), (0.13, 0.64), lw=1.2)
@@ -340,8 +340,8 @@ def make_v2_fig1_framework(vis: dict, out_dir: Path) -> None:
     _arr(ax, (0.704, 0.74), (0.704, 0.720), lw=1.1)
     ax.plot([0.598, 0.814, 0.814], [0.785, 0.785, 0.722], color="#9A7D0A", lw=1.1)
     _arr(ax, (0.814, 0.74), (0.814, 0.720), lw=1.1, col="#9A7D0A")
-    ax.plot([0.598, 0.814, 0.814], [0.555, 0.555, 0.622], color="#9A7D0A", lw=1.1)
-    _arr(ax, (0.814, 0.60), (0.814, 0.625), lw=1.1, col="#9A7D0A")
+    ax.plot([0.598, 0.785, 0.785], [0.555, 0.555, 0.622], color="#9A7D0A", lw=1.1)
+    _arr(ax, (0.785, 0.60), (0.785, 0.625), lw=1.1, col="#9A7D0A")
     ax.plot([0.57, 0.924, 0.924], [0.875, 0.875, 0.722], color="#1B4F72", lw=1.05)
     _arr(ax, (0.924, 0.74), (0.924, 0.720), lw=1.05, col="#1B4F72")
     ax.plot([0.57, 0.924, 0.924], [0.460, 0.460, 0.622], color="#1B4F72", lw=1.05)
@@ -349,10 +349,10 @@ def make_v2_fig1_framework(vis: dict, out_dir: Path) -> None:
 
     ax.text(0.715, 0.805, "Apex + DIoU", ha="center", va="center", fontsize=5.8, color="#A04000", fontweight="bold")
     ax.text(0.868, 0.892, "Cross-Modal Gated ZOH", ha="center", va="center", fontsize=5.8, color="#1B4F72", fontweight="bold")
-    _arr(ax, (0.880, 0.60), (0.814, 0.60), lw=1.0)
-    _arr(ax, (0.765, 0.60), (0.704, 0.60), lw=1.0)
-    ax.text(0.84, 0.578, "Gated State", ha="center", va="center", fontsize=5.5, fontweight="bold")
-    ax.text(0.73, 0.578, "Multi-Task", ha="center", va="center", fontsize=5.5, fontweight="bold")
+    _arr(ax, (0.902, 0.598), (0.822, 0.598), lw=1.0)
+    _arr(ax, (0.764, 0.598), (0.692, 0.598), lw=1.0)
+    ax.text(0.862, 0.573, "Gated State", ha="center", va="center", fontsize=5.4, fontweight="bold")
+    ax.text(0.728, 0.573, "Multi-Task", ha="center", va="center", fontsize=5.4, fontweight="bold")
 
     # --- Panel (b): Zoom MNCFilter & Autonomic Gate ---
     _draw_feature_grid(ax, 0.045, 0.23, 0.052, 0.088, 5, 5, g_k)
@@ -440,27 +440,27 @@ def make_v2_2_tensor_gating(out_dir: Path) -> None:
 
     # --- Left Part: 3D Tensor Construction (AU + ROI Projection) ---
     # 3D diagonal bar representing Arousal / Query Vector g_t^eff
-    pts_vec = [(0.025, 0.16), (0.042, 0.16), (0.098, 0.46), (0.081, 0.46)]
+    pts_vec = [(0.025, 0.17), (0.042, 0.17), (0.098, 0.47), (0.081, 0.47)]
     ax.add_patch(Polygon(pts_vec, closed=True, facecolor="#D1F2EB", edgecolor="#76D7C4", lw=0.8, zorder=4))
-    ax.text(0.065, 0.09, r"Autonomic Gate $g_t^{\mathrm{eff}}$", ha="center", va="center", fontsize=6.2, fontweight="bold")
+    ax.text(0.058, 0.085, "Autonomic Gate\n" r"$g_t^{\mathrm{eff}}$", ha="center", va="center", fontsize=5.8, fontweight="bold")
 
     # 3D Stacked Cauchy Strain Tensor F_kin (12 AUs x T)
-    _draw_isometric_stack(ax, 0.148, 0.24, 0.102, 0.33, 0.022, 0.040, n_slices=3, rows=6, cols=6, cmap_name="YlGnBu", seed=11, highlight_rc=(5, 0))
+    _draw_isometric_stack(ax, 0.148, 0.25, 0.102, 0.33, 0.022, 0.040, n_slices=3, rows=6, cols=6, cmap_name="YlGnBu", seed=11, highlight_rc=(5, 0))
     # Dimension annotations
-    ax.text(0.136, 0.405, r"$T$", ha="center", va="center", fontsize=6.8, color="#922B21", style="italic", fontweight="bold")
-    ax.text(0.199, 0.19, r"$M_{\mathrm{kin}}{=}12$", ha="center", va="center", fontsize=6.2, color="#922B21", fontweight="bold")
-    ax.text(0.248, 0.72, r"$D$", ha="center", va="center", fontsize=6.8, color="#922B21", style="italic", fontweight="bold")
-    ax.text(0.212, 0.09, r"Kinematic Tensor $\mathbf{H}_{\mathrm{kin}}$", ha="center", va="center", fontsize=6.2, fontweight="bold")
+    ax.text(0.136, 0.415, r"$T$", ha="center", va="center", fontsize=6.8, color="#922B21", style="italic", fontweight="bold")
+    ax.text(0.199, 0.20, r"$M_{\mathrm{kin}}{=}12$", ha="center", va="center", fontsize=6.0, color="#922B21", fontweight="bold")
+    ax.text(0.248, 0.73, r"$D$", ha="center", va="center", fontsize=6.8, color="#922B21", style="italic", fontweight="bold")
+    ax.text(0.206, 0.085, "Kinematic Tensor\n" r"$\mathbf{H}_{\mathrm{kin}}$", ha="center", va="center", fontsize=5.8, fontweight="bold")
 
     # Curved multiplicative arrow
-    _arr(ax, (0.088, 0.47), (0.192, 0.65), col="#111111", lw=1.0, rad=-0.42, ms=8.5)
-    ax.text(0.112, 0.72, "Multiplicative\nZOH Scaling", ha="center", va="center", fontsize=5.9, style="italic", fontweight="bold")
+    _arr(ax, (0.088, 0.48), (0.192, 0.66), col="#111111", lw=1.0, rad=-0.42, ms=8.5)
+    ax.text(0.112, 0.73, "Multiplicative\nZOH Scaling", ha="center", va="center", fontsize=5.9, style="italic", fontweight="bold")
 
     # Output 2D Sparse Gated Delta / B Map S_m
-    _draw_isometric_stack(ax, 0.322, 0.27, 0.092, 0.30, 0.0, 0.0, n_slices=1, rows=6, cols=6, cmap_name="BuPu", seed=12, highlight_rc=(5, 0), sparse_white=True)
-    _arr(ax, (0.285, 0.43), (0.318, 0.43), lw=1.15)
-    ax.text(0.368, 0.19, r"$\Delta_t^{\mathrm{kin}} = \gamma_f g_t^{\mathrm{eff}} \tilde{\Delta}_t$", ha="center", va="center", fontsize=6.1, fontweight="bold")
-    ax.text(0.368, 0.09, r"Gated Step Tensor $\Delta^{\mathrm{kin}}$", ha="center", va="center", fontsize=6.1, fontweight="bold")
+    _draw_isometric_stack(ax, 0.322, 0.28, 0.092, 0.30, 0.0, 0.0, n_slices=1, rows=6, cols=6, cmap_name="BuPu", seed=12, highlight_rc=(5, 0), sparse_white=True)
+    _arr(ax, (0.285, 0.44), (0.318, 0.44), lw=1.15)
+    ax.text(0.366, 0.21, r"$\Delta_t^{\mathrm{kin}} = \gamma_f g_t^{\mathrm{eff}} \tilde{\Delta}_t$", ha="center", va="center", fontsize=5.9, fontweight="bold")
+    ax.text(0.366, 0.085, "Gated Step Tensor\n" r"$\Delta^{\mathrm{kin}}$", ha="center", va="center", fontsize=5.8, fontweight="bold")
 
     # --- Right Part: Cross-Spectral Bidirectional Tensor Alignment (Image 2 Fig 5 look) ---
     # Top row: Normalized Gated Weights P_fwd -> Dense Kinematic F -> Trajectory Embeddings z_kin
@@ -696,7 +696,7 @@ def make_v2_4_bi_ssm_circuit(vis: dict, out_dir: Path) -> None:
     ax.text(0.476, 0.195, r"$g_t^{\mathrm{eff}}$ (from $X_{\mathrm{phys}}$)", ha="center", va="center", fontsize=5.4, fontweight="bold", color="#9A7D0A")
     _op_circle(ax, 0.476, 0.38, r"$\otimes$", r=0.019, fc="#FEF9E7", ec="#B7950B", fs=6.8)
     _arr(ax, (0.476, 0.23), (0.476, 0.359), col="#B7950B", lw=1.0)
-    ax.plot([0.485, 0.500, 0.500], [0.38, 0.38, 0.545], color="#B7950B", lw=1.0)
+    ax.plot([0.487, 0.502, 0.502], [0.38, 0.38, 0.545], color="#B7950B", lw=1.0, zorder=6)
 
     # Tall Bright-Yellow Triton SSM Block (Fwd + Bwd)
     _rbox(ax, 0.555, 0.39, 0.042, 0.36, "Triton SSM\n(Fwd+Bwd)", fc="#F7DC6F", ec="#B7950B", tc="#111111", fs=5.6, bold=True, rot=90, rad=0.008)

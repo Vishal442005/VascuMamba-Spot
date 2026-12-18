@@ -27,7 +27,7 @@ PRETTY_VIS_NAMES: dict[str, str] = {
     "spotformer_lite": r"SpotFormer~\cite{dengspotformer2024}",
     "diffme_spot_lite": r"DiffME~\cite{phamdiffme2026}",
     "bigru_spot": "BiGRU-Spot",
-    "transformer_spot": "Transformer / METST-fam.",
+    "transformer_spot": r"Transformer / ME-TST~\cite{guo2025metst}",
     "vascular_only_mamba": "Vascular-Only Mamba",
     "kinematic_only_mamba": r"Kin.-Only Mamba (MicroMamba/AMMSM-fam.)",
     "vascumamba_base": r"\textbf{VascuMamba-Spot (Ours)}",
@@ -512,10 +512,12 @@ def build_benchmark_figure(
         c2 = ax_c2.bar(x_c + 0.18, [r["fp_me"] for r in abl_rows], width=0.35, color="#D55E00", alpha=0.85, label=r"$\mathrm{FP}_{\mathrm{ME}}\downarrow$")
         axes[1, 0].set_xticks(x_c)
         axes[1, 0].set_xticklabels(abl_names, rotation=30, ha="right", fontsize=6.8)
+        axes[1, 0].set_ylim(0.0, 0.62)
+        ax_c2.set_ylim(0.0, 16.5)
         axes[1, 0].set_ylabel(r"$\mathrm{UF1}\uparrow$", color="#0072B2")
         ax_c2.set_ylabel(r"False Positives / Fold $\downarrow$", color="#D55E00")
         axes[1, 0].set_title(r"(c) Real SMIC-E-VIS Ablations (MNCFilter & Gating)")
-        axes[1, 0].legend([c1, c2], [r"$\mathrm{UF1}\uparrow$", r"$\mathrm{FP}_{\mathrm{ME}}\downarrow$"], loc="upper right", fontsize=6.5, frameon=False)
+        axes[1, 0].legend([c1, c2], [r"$\mathrm{UF1}\uparrow$", r"$\mathrm{FP}_{\mathrm{ME}}\downarrow$"], loc="upper center", ncol=2, fontsize=6.8, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.92)
 
     # (d) Subject-Disjoint Cross-Spectral & Cross-FPS Transfer (UF1)
     cross_files = [
